@@ -1,0 +1,181 @@
+/* Keep illustration and text contrast independent in the two palettes. */
+:root[data-theme='night'] {
+  color-scheme: dark;
+  --paper: #15191f;
+  --side: #111419;
+  --ink: #ebedf1;
+  --quiet: #a7afba;
+  --muted: #a6adba;
+  --hover: #c3d6ff10;
+  --rule: #333941;
+  --accent: #ff7846;
+  --surface: #20252c;
+  --raised: #282e36;
+}
+:root[data-theme='night'] .landscape {
+  background-image: url('./assets/nightfall.png');
+  mask-image: linear-gradient(transparent, #000 34%);
+}
+:root[data-theme='night'] {
+  ::selection {
+    background: #75452c;
+    color: #fff;
+  }
+  ::placeholder {
+    color: #939da9;
+  }
+  .sidebar {
+    border-color: var(--rule);
+  }
+  .sidebar nav button,
+  .history button:first-child,
+  .toolbar .icon-btn:not(.send),
+  .model-btn,
+  .mode-btn,
+  .open-folder,
+  .suggestions button,
+  .sidebar button svg,
+  .suggestions button svg {
+    color: #d2d7dd;
+  }
+  .sidebar nav kbd,
+  .sidebar nav small,
+  .sidebar .eyebrow,
+  .sidebar .privacy,
+  .history p,
+  .titlebar .project-selector svg:last-child,
+  .mode-btn svg:last-child,
+  .model-btn svg:last-child,
+  .sidebar .brand .icon-btn {
+    color: #9ca6b3;
+  }
+  .privacy,
+  .toolbar .icon-btn:first-child,
+  .settings input,
+  .filter,
+  .inspector,
+  .settings input:disabled,
+  .test-card,
+  dialog,
+  .code,
+  .active,
+  .patch-link,
+  .sample-badge,
+  .secondary,
+  .sidebar nav button.new-chat,
+  .suggestions button,
+  .composer,
+  .popover {
+    border-color: var(--rule);
+  }
+  .window-tools:before {
+    background: var(--rule);
+  }
+  .sidebar nav button.new-chat,
+  .secondary,
+  .popover,
+  .active,
+  .patch-link,
+  .providers button.selected,
+  .pins button,
+  .prose code,
+  .guide code,
+  .user-message {
+    background: var(--raised);
+  }
+  .sidebar nav button.new-chat:hover,
+  .secondary:not(:disabled):hover,
+  .suggestions button:hover {
+    border-color: #454e5d;
+    background: #323943;
+  }
+  .mode-menu,
+  .composer,
+  dialog,
+  .suggestions button,
+  .inspector {
+    background: var(--surface);
+  }
+  .sample-badge,
+  .filter,
+  .settings input,
+  .settings input:disabled,
+  .providers,
+  .code,
+  .test-card,
+  .prose pre,
+  .prose pre code {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .sample-badge {
+    background: var(--surface);
+    color: var(--quiet);
+  }
+  .composer:focus-within,
+  .settings input:focus,
+  .filter:focus-within {
+    border-color: #58606a;
+  }
+  .send,
+  .primary {
+    background: #e6e9ee;
+    color: #202732;
+  }
+  .primary:not(:disabled):hover,
+  .send:not(:disabled):hover {
+    background: #fff;
+    color: var(--ink-dark, #191e25);
+  }
+  .primary.danger {
+    background: #a4372b;
+    color: #fff;
+  }
+  .code i {
+    color: #959faa;
+  }
+  .code mark {
+    background: #67401f;
+  }
+  .code .add,
+  .add {
+    color: #8cd8ae;
+    background: #16352e;
+  }
+  .code .remove,
+  .remove {
+    color: #f7aaa2;
+    background: #422626;
+  }
+  .green {
+    color: #8cd8ae;
+  }
+  .red,
+  .error,
+  .notice {
+    color: #ff9d8d;
+  }
+  .link,
+  .review-log small,
+  .change b {
+    color: #a1caeb;
+  }
+  .citation,
+  .sources span {
+    background: #34485b;
+    color: #bddcf5;
+  }
+  .citation:hover {
+    background: #406689;
+  }
+  .on,
+  .file-row .on svg {
+    color: #ff8857;
+  }
+  .toast {
+    background: #38404a;
+  }
+  .dot.live {
+    background: #7abd95;
+  }
+}

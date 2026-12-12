@@ -1,0 +1,10 @@
+{
+  "name": "daybreak",
+  "description": "A pocket travel journal that keeps every entry in your browser, even offline.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/journal.test.js",
+    "start": "npx serve ."
+  }
+}

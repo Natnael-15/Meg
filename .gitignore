@@ -1,18 +1,10 @@
 node_modules/
 dist/
-.env
+.env*
 *.log
-.claude/
-C:\Users\natna\.gemini\tmp/
-meg.db
-meg.db-shm
-meg.db-wal
-_lmstudio_smoke.js
-convo with meg.txt
-meg-tool-audit.jsonl
-megtest1/
-.od-skills/
-
-# Test artifact: the IPC staged-approval test writes to this Windows-style
-# path to verify the approval queue's write routing. Safe to ignore.
-C:\\repo\\
+coverage/
+.DS_Store
+*.local
+*.tsbuildinfo
+.vite/
+.playwright/

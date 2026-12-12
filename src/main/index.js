@@ -1,137 +1,302 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
-const path = require('path');
-const fs = require('fs');
-const { autoUpdater } = require('electron-updater');
-const { setupIPC } = require('./ipc');
-const automationScheduler = require('./automationScheduler');
-const { showRecoveryPage } = require('./recovery');
-const { loadRendererSurface } = require('./startup');
-const {
-  attachUpdaterHandlers,
-  registerUpdaterIpc,
-  runScheduledUpdateCheck,
-} = require('./updater');
-const {
-  attachAppDiagnostics,
-  attachProcessDiagnostics,
-  attachWindowDiagnostics,
-  createDiagnosticReporter,
-  getDiagnosticsPath,
-} = require('./diagnostics');
+const { app, BrowserWindow, dialog, ipcMain, session, safeStorage } = require('electron');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const { execFile } = require('node:child_process');
+const { promisify } = require('node:util');
+const { openProfile } = require('./profile');
+const { createProject } = require('./project');
+const { runTurn, remote } = require('./turn');
+const { listModels, normalizeEndpoint } = require('./assistant');
 
-// Configure auto-updater
-autoUpdater.autoDownload = false;
-autoUpdater.allowPrerelease = true;
-
-const APP_ICON = path.join(__dirname, '../../build/icons/meg-icon.png');
-const SESSION_DATA_PATH = path.join(app.getPath('userData'), 'session-data');
-app.setPath('sessionData', SESSION_DATA_PATH);
-
-const gotSingleInstanceLock = app.requestSingleInstanceLock();
-if (!gotSingleInstanceLock) {
-  app.quit();
+const development = !app.isPackaged && process.argv.includes('--meg-dev');
+const explicitProfile = app.commandLine.getSwitchValue('user-data-dir');
+const home =
+  (!app.isPackaged && process.env.MEG_TEST_HOME) ||
+  (path.isAbsolute(explicitProfile) && explicitProfile) ||
+  path.join(app.getPath('appData'), 'Meg Studio');
+app.setPath('userData', home);
+const LM = 'http://127.0.0.1:1234/v1';
+const localCLI = path.join(os.homedir(), '.lmstudio', 'bin', process.platform === 'win32' ? 'lms.exe' : 'lms');
+const validModels = (ids) => ids.filter((id) => !/(?:embedding|embed-text|^embed-|rerank)/i.test(id));
+let win, profile, active, request, config;
+const projects = new Map();
+const publish = (event) => {
+  if (win && !win.isDestroyed()) win.webContents.send('meg:event', event);
+};
+const keyAvailable = () =>
+  safeStorage.isEncryptionAvailable() &&
+  (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text');
+function publicConfig() {
+  return {
+    endpoint: config.endpoint,
+    model: config.model,
+    hasKey: !!config.apiKey,
+    remote: remote(config.endpoint),
+    encrypted: !!profile.state.settings?.secret,
+  };
+}
+async function initModel() {
+  const { endpoint, model, secret, offline } = profile.state.settings;
+  let apiKey = '';
+  if (secret && keyAvailable()) {
+    try {
+      apiKey = safeStorage.decryptString(Buffer.from(secret, 'base64'));
+    } catch {
+      /* prompt for a new key in settings */
+    }
+  }
+  config = { endpoint: endpoint || LM, model: model || '', apiKey };
+  if (endpoint || offline || (!app.isPackaged && process.env.MEG_NO_DISCOVERY)) return;
+  for (const endpoint of [LM, 'http://127.0.0.1:11434/v1']) {
+    const ids = await listModels({ endpoint }, AbortSignal.timeout(800)).catch(() => []);
+    const model = validModels(ids)[0];
+    if (model) {
+      config = { endpoint, model };
+      return;
+    }
+  }
+}
+function candidate({ endpoint, model, apiKey, clearKey }) {
+  endpoint = normalizeEndpoint(endpoint);
+  return {
+    endpoint,
+    model: model?.trim() || '',
+    apiKey: apiKey?.trim() || (!clearKey && endpoint === config.endpoint ? config.apiKey : '') || '',
+  };
+}
+function current(id) {
+  if (id !== active) throw new Error('This project is no longer active.');
+  return projects.get(id);
+}
+async function select(id) {
+  if (request) throw new Error('Stop the current response first.');
+  const folder = profile.lookup(id);
+  const project = projects.get(id) || (await createProject(folder.root));
+  const [snapshot, data] = await Promise.all([project.snapshot(), profile.load(id)]);
+  projects.set(id, project);
+  active = profile.state.active = id;
+  await profile.persist();
+  return { id, snapshot, data, folders: profile.folders() };
+}
+async function confirm({ endpoint, sources, messages, summary }) {
+  const files = sources.map((s) => s.path + ' · line ' + s.line + ' (' + s.text.length + ' characters)').join('\n');
+  const { response } = await dialog.showMessageBox(win, {
+    type: 'question',
+    title: 'Remote model',
+    message: 'Send context to ' + new URL(endpoint).origin + '?',
+    detail: [
+      'Your request and ' + (messages.length - 1) + ' previous messages will leave this computer.',
+      summary ? 'Project context and notes\n' + summary : '',
+      files ? 'File contents\n' + files : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    buttons: ['Cancel', 'Send once'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+  return response === 1;
 }
 
-attachProcessDiagnostics(createDiagnosticReporter());
-attachAppDiagnostics(createDiagnosticReporter());
-
+const actions = {
+  async boot() {
+    let warning;
+    const session = await select(profile.state.active).catch(async (e) => {
+      warning = 'Could not reopen the previous folder. ' + e.message;
+      return select('sample');
+    });
+    return {
+      ...session,
+      warning,
+      config: publicConfig(),
+      localCLI: await fs
+        .stat(localCLI)
+        .then((s) => s.isFile())
+        .catch(() => false),
+    };
+  },
+  async open() {
+    const { filePaths, canceled } = await dialog.showOpenDialog(win, {
+      title: 'Open project',
+      properties: ['openDirectory'],
+    });
+    if (canceled) return null;
+    return select(profile.register(await fs.realpath(filePaths[0])));
+  },
+  select,
+  async forget(id) {
+    await profile.forget(id);
+    projects.delete(id);
+    return profile.folders();
+  },
+  save: (id, data) => profile.save(id, data),
+  refresh: (id) => current(id).snapshot(),
+  read: (id, file) => current(id).read(file),
+  propose: (id, file, hash, text) => current(id).propose(file, hash, text),
+  async decide(id, action, proposalId) {
+    if (!['apply', 'reject', 'undo'].includes(action)) throw new Error('Unknown review decision.');
+    return current(id)[action](proposalId);
+  },
+  async run(id, input) {
+    if (request) throw new Error('A response is still running.');
+    request = new AbortController();
+    try {
+      const result = await runTurn({
+        project: current(id),
+        config,
+        input,
+        signal: request.signal,
+        confirm,
+        onToken: (delta) => publish({ delta }),
+      });
+      return { ...result, sources: result.sources.map(({ path, line }) => ({ path, line })) };
+    } catch (e) {
+      if (request.signal.aborted || e.name === 'AbortError') return { cancelled: true };
+      throw e;
+    } finally {
+      request = null;
+    }
+  },
+  stop() {
+    request?.abort();
+  },
+  async test(id) {
+    if (request) throw new Error('Wait for the current request to finish.');
+    const { runCheck } = require('./check');
+    request = new AbortController();
+    try {
+      return await runCheck({
+        project: current(id),
+        signal: request.signal,
+        async confirm({ root, script }) {
+          const { response } = await dialog.showMessageBox(win, {
+            type: 'warning',
+            title: 'Run project tests',
+            message: 'Run npm test in this folder?',
+            detail:
+              root +
+              '\n\n' +
+              script +
+              '\n\nThis runs project code with your account’s permissions. It can change files or use the network. Only continue if you trust the project. Pretest and posttest hooks are skipped.',
+            buttons: ['Cancel', 'Run tests'],
+            defaultId: 0,
+            cancelId: 0,
+          });
+          return response === 1;
+        },
+      });
+    } catch (e) {
+      if (e.name === 'AbortError') return { cancelled: true };
+      throw e;
+    } finally {
+      request = null;
+    }
+  },
+  async models(input) {
+    return validModels(await listModels(candidate(input)));
+  },
+  async startLocal() {
+    await promisify(execFile)(localCLI, ['server', 'start', '--bind', '127.0.0.1', '--port', '1234'], {
+      timeout: 60000,
+      windowsHide: true,
+    });
+  },
+  async configure(input) {
+    const next = candidate(input);
+    if (next.model && remote(next.endpoint) && !next.apiKey)
+      throw new Error('Enter your API key to use this remote server.');
+    const secret = next.apiKey && keyAvailable() ? safeStorage.encryptString(next.apiKey).toString('base64') : '';
+    profile.state.settings = { endpoint: next.endpoint, model: next.model, secret, offline: !next.model };
+    await profile.persist();
+    config = next;
+    return publicConfig();
+  },
+  async exportMarkdown(text) {
+    const { filePath, canceled } = await dialog.showSaveDialog(win, {
+      title: 'Save Markdown',
+      defaultPath: 'Meg-handoff.md',
+      filters: [{ name: 'Markdown', extensions: ['md'] }],
+    });
+    if (canceled || !filePath) return false;
+    if (!filePath.toLowerCase().endsWith('.md')) throw new Error('Choose a .md file.');
+    await fs.writeFile(filePath, text, 'utf8');
+    return true;
+  },
+  window(action) {
+    if (action === 'minimize') win.minimize();
+    if (action === 'maximize') win.isMaximized() ? win.unmaximize() : win.maximize();
+    if (action === 'close') win.close();
+  },
+};
 function createWindow() {
-  const win = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 960,
-    minHeight: 600,
-    frame: false,
-    backgroundColor: '#faf9f7',
-    icon: fs.existsSync(APP_ICON) ? APP_ICON : undefined,
+  win = new BrowserWindow({
+    width: 1360,
+    height: 870,
+    minWidth: 820,
+    minHeight: 560,
+    backgroundColor: '#faf9f6',
+    title: 'Meg',
+    titleBarStyle: 'hidden',
+    frame: process.platform === 'darwin',
+    trafficLightPosition: { x: 15, y: 19 },
+    icon: path.join(__dirname, '../../build/icons/meg-icon.png'),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
+      sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
-      webSecurity: true,
     },
-    show: true,
   });
-  const reportRuntime = createDiagnosticReporter(win);
-  attachWindowDiagnostics(win, reportRuntime);
-  reportRuntime('window:created', { packaged: app.isPackaged, diagnosticsPath: getDiagnosticsPath() });
-
-  // Toggle DevTools with F12
-  win.webContents.on('before-input-event', (event, input) => {
-    if (input.key === 'F12' && input.type === 'keyDown') {
-      win.webContents.toggleDevTools();
+  win.removeMenu();
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.on('closed', () => {
+    request?.abort();
+    win = null;
+  });
+  if (development) return win.loadURL('http://127.0.0.1:5173');
+  return win.loadFile(path.join(__dirname, '../../dist/renderer/index.html'));
+}
+async function start() {
+  session.defaultSession.setPermissionRequestHandler((_wc, _permission, reply) => reply(false));
+  profile = await openProfile(
+    path.join(home, 'projects'),
+    path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'sample', 'Daybreak'),
+  );
+  await initModel();
+  for (const [method, handler] of Object.entries(actions)) {
+    ipcMain.handle('meg:' + method, async (event, ...args) => {
+      if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame)
+        return { error: 'Invalid window.' };
+      try {
+        return { value: await handler(...args) };
+      } catch (e) {
+        return { error: e.message || 'An unexpected error occurred.' };
+      }
+    });
+  }
+  await createWindow();
+  app.on('activate', () => {
+    if (!win) createWindow();
+  });
+}
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => {
+    if (win) {
+      win.restore();
+      win.focus();
     }
   });
-
-  const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5173';
-  const rendererIndex = path.join(__dirname, '../../dist/renderer/index.html');
-  loadRendererSurface(win, reportRuntime, {
-    appRef: app,
-    devServerUrl,
-    rendererIndex,
-    diagnosticsPath: getDiagnosticsPath(),
-    showRecoveryPage,
-  }).catch((error) => {
-    reportRuntime('renderer:recovery-load-failed', { error: error?.message || String(error) }, 'error');
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') profile?.flush().finally(() => app.quit());
   });
-
-  setupIPC(win);
-
-  attachUpdaterHandlers({
-    autoUpdater,
-    win,
-    reportRuntime,
-  });
-
-  // Check for updates after 3 seconds
-  setTimeout(() => {
-    runScheduledUpdateCheck({
-      autoUpdater,
-      appRef: app,
-      reportRuntime,
+  app
+    .whenReady()
+    .then(start)
+    .catch((e) => {
+      dialog.showErrorBox('Meg could not start', e.message);
+      app.quit();
     });
-  }, 3000);
 }
-
-registerUpdaterIpc({
-  ipcMain,
-  autoUpdater,
-  appRef: app,
-  reportRuntime: createDiagnosticReporter(),
-});
-
-app.on('second-instance', () => {
-  const existing = BrowserWindow.getAllWindows()[0];
-  if (!existing) {
-    createWindow();
-    return;
-  }
-  if (existing.isMinimized()) existing.restore();
-  existing.show();
-  existing.focus();
-});
-
-app.whenReady().then(() => {
-  fs.mkdirSync(SESSION_DATA_PATH, { recursive: true });
-  fs.mkdirSync(path.dirname(getDiagnosticsPath()), { recursive: true });
-  createDiagnosticReporter()('app:ready', { packaged: app.isPackaged, sessionDataPath: SESSION_DATA_PATH });
-  automationScheduler.start();
-  createWindow();
-  // Ensure the custom skills directory exists so users can drop skill JSON
-  // files in. Safe to call every startup — it's a no-op if the dir exists.
-  try { require('./customSkills').ensureSkillsDir(); } catch {}
-  // Connect to configured MCP servers in the background. Errors are logged
-  // via the mcp 'log' event but never block app startup.
-  require('./mcpClient').connectAll().catch(() => {});
-});
-
-app.on('window-all-closed', () => {
-  createDiagnosticReporter()('app:window-all-closed');
-  automationScheduler.stop();
-  require('./mcpClient').disconnectAll();
-  if (process.platform !== 'darwin') app.quit();
-});
-
-app.on('activate', () => {
-  if (BrowserWindow.getAllWindows().length === 0) createWindow();
-});

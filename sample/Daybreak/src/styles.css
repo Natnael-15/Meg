@@ -1,0 +1,32 @@
+body {
+  background: #f6f1e8;
+  color: #172f42;
+  font: 18px/1.6 system-ui;
+}
+main {
+  max-width: 38rem;
+  margin: 10vh auto;
+  padding: 1rem;
+}
+h1 {
+  font:
+    4rem Georgia,
+    serif;
+}
+form {
+  display: grid;
+  gap: 1rem;
+}
+input,
+textarea,
+button {
+  font: inherit;
+  padding: 0.8rem;
+  border: 1px solid #d9d4cc;
+  border-radius: 0.8rem;
+}
+button {
+  background: #173954;
+  color: white;
+  cursor: pointer;
+}
