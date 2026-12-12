@@ -106,6 +106,9 @@ async function respond({ config, messages, sources = [], summary, mode = 'ask', 
   }
   const payload = { model, messages: prompt(messages, sources, summary, editing), stream: !editing };
   if (editing) payload.temperature = 0;
+  if (/qwen/i.test(model) && /^http:\/\/(127\.0\.0\.1|localhost|\[::1\]):1234(?:\/|$)/.test(config.endpoint)) {
+    payload.reasoning_effort = 'none';
+  }
   return request(config, signal, payload, async (response) => {
     const answer = answerFilter();
     let text = '';

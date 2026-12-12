@@ -1,0 +1,269 @@
+/* A presence wrapper never participates in flex or scroll layout. */
+.meg-presence {
+  display: contents;
+}
+
+.meg-presence[inert] {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell {
+    --glide: cubic-bezier(0.2, 0.78, 0.18, 1);
+    --settle: linear(0, 0.18 6%, 0.52 16%, 0.78 26%, 0.955 39%, 1.023 53%, 1.028 61%, 1.01 77%, 1);
+    --release: cubic-bezier(0.42, 0, 0.82, 0.55);
+    --pane-width: clamp(365px, 34vw, 640px);
+  }
+
+  /* Reveal side panels at their final width so file paths don't squash or
+     rewrap. Only their outside margin changes the space available to main. */
+  .shell .inspector {
+    flex-basis: var(--pane-width);
+  }
+  @media (max-width: 890px) {
+    .shell {
+      --pane-width: 45vw;
+    }
+  }
+  .shell [data-motion='enter'] > .sidebar {
+    animation: meg-sidebar 285ms var(--glide);
+  }
+  .shell [data-motion='exit'] > .sidebar {
+    animation: meg-exit-sidebar 210ms var(--glide) forwards;
+  }
+  .shell [data-motion='enter'] > .inspector {
+    animation: meg-pane 295ms var(--glide);
+  }
+  .shell [data-motion='exit'] > .inspector {
+    animation: meg-exit-pane 225ms var(--glide) forwards;
+  }
+  @keyframes meg-sidebar {
+    from {
+      margin-inline-start: calc(-1 * var(--bar));
+      opacity: 0.5;
+    }
+  }
+  @keyframes meg-exit-sidebar {
+    to {
+      margin-inline-start: calc(-1 * var(--bar));
+      opacity: 0;
+    }
+  }
+  @keyframes meg-pane {
+    from {
+      margin-inline-end: calc(-1 * var(--pane-width));
+      opacity: 0.55;
+    }
+  }
+  @keyframes meg-exit-pane {
+    to {
+      margin-inline-end: calc(-1 * var(--pane-width));
+      opacity: 0;
+    }
+  }
+
+  /* Match the native modal's centered geometry and scrim on the way out.
+     The top layer is already released, so it cannot intercept input. */
+  .shell dialog[open] {
+    animation: meg-sheet 320ms var(--settle);
+  }
+  .shell dialog[open]::backdrop {
+    animation: meg-fade 185ms ease-out;
+  }
+  .shell [data-motion='exit'] > dialog {
+    display: block;
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    z-index: 21;
+    animation: meg-exit-sheet 155ms var(--release) forwards;
+  }
+  .shell [data-motion='exit']:has(> dialog)::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: #1e211e38;
+    backdrop-filter: blur(3px);
+    pointer-events: none;
+    z-index: 20;
+    animation: meg-fade 155ms ease-in reverse forwards;
+  }
+  @keyframes meg-sheet {
+    from {
+      opacity: 0;
+      translate: 0 22px;
+      scale: 0.948;
+    }
+  }
+  @keyframes meg-exit-sheet {
+    to {
+      opacity: 0;
+      translate: 0 12px;
+      scale: 0.967;
+    }
+  }
+
+  .shell .popover {
+    transform-origin: 23% 100%;
+    animation: meg-pop 245ms var(--settle);
+  }
+  .shell .home .popover {
+    transform-origin: 23% 0;
+  }
+  .shell [data-motion='exit'] > .popover {
+    animation: meg-exit-pop 115ms ease-in forwards;
+  }
+  .shell .toast {
+    animation: meg-rise 265ms var(--settle);
+  }
+  .shell [data-motion='exit'] > .toast {
+    animation: meg-exit-toast 150ms ease-in forwards;
+  }
+  @keyframes meg-pop {
+    from {
+      opacity: 0;
+      scale: 0.91;
+    }
+  }
+  @keyframes meg-exit-pop {
+    to {
+      opacity: 0;
+      scale: 0.94;
+    }
+  }
+  @keyframes meg-exit-toast {
+    to {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
+  /* Animate structural siblings only. Streamed Markdown, scroll anchors and
+     editable values stay in place as tokens or keystrokes arrive. */
+  .shell .home h1 {
+    animation: meg-rise 310ms var(--settle);
+  }
+  .shell .home .landscape {
+    animation: meg-fade 340ms ease-out;
+  }
+  .shell .home .composer {
+    animation: meg-rise 300ms var(--settle) 25ms backwards;
+  }
+  .shell .suggestions button {
+    animation: meg-rise 250ms var(--settle) 55ms backwards;
+  }
+  .shell .suggestions button:nth-child(2) {
+    animation-delay: 82ms;
+  }
+  .shell .suggestions button:nth-child(3) {
+    animation-delay: 109ms;
+  }
+  .shell .chat .composer,
+  .shell .pane-scroll,
+  .shell .notes,
+  .shell .patch-link,
+  .shell .file-tools {
+    animation: meg-rise 240ms var(--settle);
+  }
+  .shell .conversation,
+  .shell .inspector .code,
+  .shell .message-tools,
+  .shell .working {
+    animation: meg-fade 170ms var(--glide);
+  }
+  .shell .pins button,
+  .shell .send svg,
+  .shell .privacy .icon-btn svg {
+    animation: meg-pop 230ms var(--settle);
+  }
+  .shell .code mark {
+    animation: meg-highlight 700ms ease-out;
+  }
+  .shell :is(.sources, .change, .test-card details)::details-content {
+    interpolate-size: allow-keywords;
+    block-size: 0;
+    overflow: clip;
+    opacity: 0;
+    transition:
+      block-size 220ms var(--glide),
+      opacity 160ms ease,
+      content-visibility 220ms allow-discrete;
+  }
+  .shell :is(.sources, .change, .test-card details)[open]::details-content {
+    block-size: auto;
+    opacity: 1;
+  }
+  @keyframes meg-highlight {
+    from {
+      box-shadow:
+        inset 4px 0 var(--accent),
+        inset 0 0 0 100vh #ff932b42;
+    }
+  }
+  @keyframes meg-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes meg-rise {
+    from {
+      opacity: 0;
+      translate: 0 10px;
+    }
+  }
+
+  /* Use individual transforms to preserve the composer's placement and
+     the toast's horizontal centering. Keep the hit area stable on hover. */
+  .shell button,
+  .shell summary {
+    transition:
+      background-color 140ms,
+      color 140ms,
+      border-color 140ms,
+      box-shadow 170ms,
+      opacity 130ms,
+      scale 265ms var(--settle);
+  }
+  .shell :is(.thread, .file-row, .settings input, .filter) {
+    transition:
+      background-color 145ms,
+      box-shadow 160ms,
+      border-color 160ms;
+  }
+  .shell button:enabled:active {
+    scale: 0.978;
+    transition-duration: 70ms;
+    transition-timing-function: ease-out;
+  }
+  .shell :is(.icon-btn, .citation):enabled:active {
+    scale: 0.89;
+  }
+  .shell button > svg {
+    transition:
+      rotate 240ms var(--settle),
+      translate 225ms var(--settle),
+      scale 225ms var(--settle);
+  }
+  .shell .mode-btn[aria-expanded='true'] svg:last-child {
+    rotate: 180deg;
+  }
+  .shell .file-row button.on > svg {
+    animation: meg-pop 235ms var(--settle);
+  }
+  @media (hover: hover) {
+    .shell .suggestions button:enabled:hover svg,
+    .shell .send:enabled:hover svg,
+    .shell .new-chat:enabled:hover svg {
+      translate: 0 -1.5px;
+      scale: 1.06;
+    }
+    .shell .sidebar nav button:not(.new-chat):enabled:hover > svg,
+    .shell .patch-link:enabled:hover svg:last-child {
+      translate: 2px 0;
+    }
+    .shell .toolbar > button:first-child:hover svg,
+    .shell .privacy .icon-btn:hover svg {
+      rotate: 18deg;
+    }
+  }
+}

@@ -5,7 +5,7 @@
 <h1 align="center">Meg</h1>
 <p align="center"><strong>Pick up a project where you left off.</strong></p>
 
-Meg is a desktop assistant for working in a folder of code. Get a tour of an unfamiliar repository, follow an answer back to a line of source, and review a proposed change before it touches disk.
+Meg is a desktop assistant for working in a folder of code. Get a tour of an unfamiliar repository, follow an answer back to a line of source, and review a proposed change before it touches disk. When you step away from the project, [Standby](#standby) lets Meg keep you company on your desktop.
 
 ![Meg with the Daybreak sample open and a local Qwen model selected](./assets/home.png)
 
@@ -27,6 +27,24 @@ Meg opens **Daybreak**, a small travel journal copied into your local profile. N
 5. Add a decision to **Notes**, start a new chat, and select **Write handoff**. Save the result as Markdown with the download button.
 
 ![A local model proposes a one-line change in the Daybreak journal. The original and proposed lines appear in the review pane.](./assets/review.png)
+
+## Standby
+
+Turn on **Standby** in the title bar and press **×**. Meg folds up the workspace and walks along the edges of your display. Drag her somewhere comfortable, or flick and release to see her bounce.
+
+<p align="center"><img src="./assets/companion.gif" width="560" alt="Meg unfolds her legs, walks across the desktop and blinks"></p>
+
+- **Click** to open the speech bubble. With a local model connected you can chat there. **Double-click** to return to your project.
+- **Right-click** Meg or her tray icon to keep her in place, mute the chime, pass clicks through her, or quit. Use the tray icon to turn click-through off again.
+- Click the **Standby** label beside the switch to adjust roaming, sound and window sharing. Meg can roam offline. She respects your system’s reduced-motion setting.
+
+### Let Meg follow a video or game
+
+Connect a local model that understands images in **Settings**. Open **Standby → Choose window** and select a window with a unique title. Close the workspace. Try asking what just happened, or leave the bubble closed and let Meg comment when she notices a change.
+
+Sharing is off by default. When enabled, Meg takes a small snapshot of the selected window shortly after entering standby, then checks every 90 seconds by default. Choose **Only when asked** for manual snapshots, or set an interval of 45 seconds to 3 minutes. Similar frames skip model processing. Local vision can use substantial CPU, GPU and memory. Games in exclusive fullscreen and protected video may be unavailable.
+
+The green eye pauses observation. Returning to the workspace, locking the computer or a detected window title change ends sharing. Meg keeps the short companion conversation in memory and does not save snapshots. Window titles and images go to the selected local model, so use a server you trust and avoid sensitive windows. **Offer lookups** lets Meg suggest a public topic. Review each topic before sending it to Wikipedia.
 
 ## Work in your own folder
 
@@ -75,7 +93,7 @@ On first use, Meg checks the local model lists for LM Studio and Ollama. To chan
 
 ### Coming from Meg 2
 
-Meg 3 starts fresh. It leaves the earlier profile alone and does not import old chats or launch previous automations, Telegram connections, plugins or MCP servers. The earlier desktop app remains available in Git history at `a13ed51`.
+Meg 3 starts fresh. It leaves the earlier profile alone and does not import old chats or launch previous automations, Telegram connections, plugins or MCP servers. The earlier desktop app remains available at the `v2.0.0-beta` tag.
 
 ## Development
 
@@ -87,11 +105,15 @@ Meg 3 starts fresh. It leaves the earlier profile alone and does not import old 
 | `npm run renderer:build` | Build the renderer into `dist/renderer`. |
 | `npm run smoke` | Exercise Electron with an isolated sample profile after building the renderer. |
 | `npm run smoke:live` | Exercise the same workflow using a running local chat model. This expects a specific answer and edit on the sample. |
+| `npm run smoke:companion` | Check the standby switch, close and restore, bubble, sound and movement controls in an isolated Electron profile. |
+| `npm run smoke:companion -- --live` | Ask a local vision model about a test window containing the Daybreak landscape. |
+| `npm run smoke:companion -- --lookup` | Exercise automatic comments and lookup approval using the test window and simulated network responses. |
+| `npm run art:check` | Check both landscape PNGs for extra metadata. Run `node scripts/clean-art.mjs` to remove it and verify the decoded pixels. |
 | `npm run build:win` | Build an unpacked Windows app and NSIS installer under `dist`. |
 
 Run `npm run build:mac` or `npm run build:linux` on the matching platform. The Windows x64 build has been exercised locally. Verify other targets on their native platforms before distribution.
 
-The React renderer communicates through a [narrow preload bridge](./src/preload/index.js). The Electron main process owns [file access and edit decisions](./src/main/project.js), [project reports](./src/main/brief.js), [model turns](./src/main/turn.js), [test execution](./src/main/check.js) and [session storage](./src/main/profile.js).
+The React renderer communicates through a [narrow preload bridge](./src/preload/index.js). The Electron main process owns [file access and edit decisions](./src/main/project.js), [project reports](./src/main/brief.js), [model turns](./src/main/turn.js), [test execution](./src/main/check.js) and [session storage](./src/main/profile.js). The companion uses a [separate bridge](./src/preload/companion.js) for [movement](./src/main/roaming.js) and [window observation](./src/main/observer.js).
 
 **Shortcuts** · Ctrl/Cmd + N for a new chat · Ctrl/Cmd + K to search · Ctrl/Cmd + O to open a folder · Ctrl/Cmd + B to toggle the sidebar · Shift + Enter for a new line
 

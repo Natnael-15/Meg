@@ -1,6 +1,6 @@
 {
   "name": "meg",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Meg — a local-first project assistant for understanding, reviewing and editing code.",
   "author": "Natnael-15",
   "main": "src/main/index.js",
@@ -18,7 +18,9 @@
     "lint": "eslint \"src/**/*.{js,jsx}\"",
     "format": "prettier --write \"src/**/*.{js,jsx,css,json,md}\"",
     "smoke:live": "node scripts/smoke.cjs --live",
-    "icons": "node scripts/icons.mjs"
+    "icons": "node scripts/icons.mjs",
+    "art:check": "node scripts/clean-art.mjs --check",
+    "smoke:companion": "node scripts/companion-smoke.cjs"
   },
   "build": {
     "appId": "com.meg.studio",
@@ -119,16 +121,16 @@
     ]
   },
   "dependencies": {
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "diff": "^8.0.4",
     "ignore": "^7.0.5",
     "lucide-react": "^1.91.0",
-    "@fontsource-variable/inter": "^5.3.2",
-    "@fontsource-variable/newsreader": "^5.3.1",
-    "@fontsource-variable/jetbrains-mono": "^5.3.1"
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.9.1",
@@ -143,13 +145,13 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^4.6.2",
     "jsdom": "^29.1.0",
+    "playwright": "^1.66.0",
+    "png-to-ico": "^3.0.2",
     "prettier": "^3.4.2",
+    "sharp": "^0.35.6",
     "vite": "^8.4.2",
     "vitest": "^4.1.5",
-    "wait-on": "^9.0.5",
-    "playwright": "^1.66.0",
-    "sharp": "^0.35.6",
-    "png-to-ico": "^3.0.2"
+    "wait-on": "^9.0.5"
   },
   "license": "MIT",
   "repository": "github:Natnael-15/Meg",

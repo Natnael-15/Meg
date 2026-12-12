@@ -1,3 +1,4 @@
+import { Presence } from './motion';
 import React, { useRef, useState, useEffect } from 'react';
 import {
   ArrowUp,
@@ -139,47 +140,49 @@ export default function Composer({
               <ArrowUp />
             </IconButton>
           )}
-          {menu && (
-            <div className="popover mode-menu">
-              {menu === 'mode' ? (
-                <>
-                  {modes.map((m) => (
+          <Presence>
+            {menu && (
+              <div className="popover mode-menu">
+                {menu === 'mode' ? (
+                  <>
+                    {modes.map((m) => (
+                      <button
+                        key={m.name}
+                        onClick={() => {
+                          setMenu('');
+                          choose(m.name);
+                        }}
+                      >
+                        <m.icon />
+                        {m.label}
+                        {m.name === mode ? <Check /> : m.name !== 'search' && !config.model ? <Settings2 /> : null}
+                      </button>
+                    ))}
+                    <hr />
                     <button
-                      key={m.name}
                       onClick={() => {
                         setMenu('');
-                        choose(m.name);
+                        files();
                       }}
                     >
-                      <m.icon />
-                      {m.label}
-                      {m.name === mode ? <Check /> : m.name !== 'search' && !config.model ? <Settings2 /> : null}
+                      <FolderSearch />
+                      Browse files
                     </button>
-                  ))}
-                  <hr />
-                  <button
-                    onClick={() => {
-                      setMenu('');
-                      files();
-                    }}
-                  >
-                    <FolderSearch />
-                    Browse files
-                  </button>
-                </>
-              ) : (
-                commands.map((action, i) => {
-                  const Icon = icons[i];
-                  return (
-                    <button key={action.id} onClick={() => run(action)}>
-                      <Icon />
-                      {action.label}
-                    </button>
-                  );
-                })
-              )}
-            </div>
-          )}
+                  </>
+                ) : (
+                  commands.map((action, i) => {
+                    const Icon = icons[i];
+                    return (
+                      <button key={action.id} onClick={() => run(action)}>
+                        <Icon />
+                        {action.label}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            )}
+          </Presence>
         </div>
       </div>
       {home && (

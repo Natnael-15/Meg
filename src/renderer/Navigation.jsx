@@ -25,6 +25,7 @@ import {
   CircleHelp,
   Cloud,
 } from 'lucide-react';
+import { Switch } from './CompanionSettings';
 import { api, IconButton, Mark, mac, key, Modal } from './ui';
 
 const tools = [
@@ -137,7 +138,7 @@ export function Sidebar({
     </aside>
   );
 }
-export function Titlebar({ hidden, expand, snapshot, sample, setModal, open, busy }) {
+export function Titlebar({ hidden, expand, snapshot, sample, setModal, open, busy, standby, toggleStandby }) {
   return (
     <header className="titlebar">
       {hidden && (
@@ -164,6 +165,14 @@ export function Titlebar({ hidden, expand, snapshot, sample, setModal, open, bus
         <FolderOpen />
         Open folder
       </button>
+      <div className="standby-bar">
+        <button title="Companion settings" aria-label="Companion settings" onClick={() => setModal('standby')}>
+          <Mark />
+          <span>Standby</span>
+          {standby.target && <i />}
+        </button>
+        <Switch label="Standby" value={!!standby.enabled} onChange={toggleStandby} />
+      </div>
       {!mac && (
         <div className="window-tools">
           <IconButton label="Minimize" onClick={() => api.window('minimize')}>
@@ -294,6 +303,10 @@ export function Guide({ close, setModal }) {
       <p>
         <b>Control the context.</b> Pin up to four files with <Plus />. Ask uses relevant excerpts, recent turns and
         notes. Edit sends one complete file. Remote requests require confirmation.
+      </p>
+      <p>
+        <b>Take Meg with you.</b> Turn on Standby, then close the workspace. Click Meg for chat or double-click to
+        return. Click the Standby label to choose a window for local vision. Right-click the tray icon to quit.
       </p>
       <div className="shortcuts">
         <kbd aria-hidden="true">{key} N</kbd>New chat<kbd aria-hidden="true">{key} K</kbd>Search<kbd>{key} B</kbd>

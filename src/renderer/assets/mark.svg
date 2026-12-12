@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
- <g stroke="#f35b27" stroke-width="4" stroke-linecap="round">
- <path d="M24 4v16m0 8v16M4 24h16m8 0h16M9.86 9.86l11.31 11.31m5.66 5.66l11.31 11.31M9.86 38.14l11.31-11.31m5.66-5.66L38.14 9.86"/>
- <path transform="rotate(22.5 24 24)" d="M24 7v14m0 6v14M7 24h14m6 0h14M12 12l10 10m4 4l10 10M12 36l10-10m4-4l10-10"/>
- </g><circle cx="24" cy="24" r="7" fill="#f35b27"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="shell" x1="0%" y1="0%" x2="40%" y2="96%">
+      <stop stop-color="#374359"/><stop offset=".55" stop-color="#161b29"/><stop offset="1" stop-color="#0b0d17"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="0%" y1="0%" x2="20%" y2="100%">
+      <stop stop-color="#ffdc83"/><stop offset=".48" stop-color="#ff933d"/><stop offset="1" stop-color="#ff5827"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#shell)" stroke="#59647c" stroke-width=".7" d="M3 29C3 21 6 8 13 7C18 6 20 15 24 15C28 15 30 6 35 7C42 8 45 21 45 29C45 38 37 41 24 41C11 41 3 38 3 29Z"/>
+  <path fill="#8594af" opacity=".7" d="M6.5 24Q8.8 6 15 9.7Q10.9 10.1 6.5 24ZM29.2 14.1Q35.2 4 39.4 13Q35.2 6.9 29.2 14.1Z"/>
+  <g fill="url(#ember)">
+    <rect x="13" y="21" width="6.4" height="11.5" rx="3.2" transform="rotate(-5 16 27)"/>
+    <rect x="28.6" y="21" width="6.4" height="11.5" rx="3.2" transform="rotate(5 32 27)"/>
+  </g>
+  <g fill="#fff7b9"><circle cx="16" cy="23.3" r="1.25"/><circle cx="32" cy="23.3" r="1.25"/></g>
 </svg>

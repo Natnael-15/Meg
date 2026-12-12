@@ -9,6 +9,8 @@ const { createProject } = require('./project');
 const { runTurn, remote } = require('./turn');
 const { listModels, normalizeEndpoint } = require('./assistant');
 
+const { createStandby } = require('./standby');
+let standby;
 const development = !app.isPackaged && process.argv.includes('--meg-dev');
 const explicitProfile = app.commandLine.getSwitchValue('user-data-dir');
 const home =
@@ -110,12 +112,16 @@ const actions = {
       ...session,
       warning,
       config: publicConfig(),
+      standby: standby.info(),
       localCLI: await fs
         .stat(localCLI)
         .then((s) => s.isFile())
         .catch(() => false),
     };
   },
+  companionPrefs: (input) => standby.configure(input),
+  companionWindows: () => standby.list(),
+  quit: () => app.quit(),
   async open() {
     const { filePaths, canceled } = await dialog.showOpenDialog(win, {
       title: 'Open project',
@@ -210,6 +216,7 @@ const actions = {
     profile.state.settings = { endpoint: next.endpoint, model: next.model, secret, offline: !next.model };
     await profile.persist();
     config = next;
+    standby.clearTarget();
     return publicConfig();
   },
   async exportMarkdown(text) {
@@ -249,14 +256,18 @@ function createWindow() {
     },
   });
   win.removeMenu();
+  win.on('close', standby.close);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
   win.on('closed', () => {
     request?.abort();
     win = null;
   });
-  if (development) return win.loadURL('http://127.0.0.1:5173');
-  return win.loadFile(path.join(__dirname, '../../dist/renderer/index.html'));
+  return load(win);
+}
+function load(window) {
+  if (development) return window.loadURL('http://127.0.0.1:5173');
+  return window.loadFile(path.join(__dirname, '../../dist/renderer/index.html'));
 }
 async function start() {
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, reply) => reply(false));
@@ -265,6 +276,7 @@ async function start() {
     path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'sample', 'Daybreak'),
   );
   await initModel();
+  standby = createStandby({ getWindow: () => win, getConfig: () => config, profile, publish, load });
   for (const [method, handler] of Object.entries(actions)) {
     ipcMain.handle('meg:' + method, async (event, ...args) => {
       if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame)
@@ -279,15 +291,13 @@ async function start() {
   await createWindow();
   app.on('activate', () => {
     if (!win) createWindow();
+    else standby.restore();
   });
 }
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => {
-    if (win) {
-      win.restore();
-      win.focus();
-    }
+    standby?.restore();
   });
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') profile?.flush().finally(() => app.quit());

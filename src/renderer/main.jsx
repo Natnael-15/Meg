@@ -6,6 +6,7 @@ import '@fontsource-variable/newsreader/wght-italic.css';
 import '@fontsource-variable/jetbrains-mono';
 import './styles.css';
 import App from './App';
+import Companion from './Companion';
 
 class Boundary extends React.Component {
   state = {};
@@ -26,9 +27,6 @@ class Boundary extends React.Component {
     return this.props.children;
   }
 }
+if (window.companion) document.documentElement.classList.add('floating');
 document.documentElement.dataset.theme = localStorage.getItem('theme') === 'night' ? 'night' : 'day';
-createRoot(document.getElementById('root')).render(
-  <Boundary>
-    <App />
-  </Boundary>,
-);
+createRoot(document.getElementById('root')).render(<Boundary>{window.companion ? <Companion /> : <App />}</Boundary>);

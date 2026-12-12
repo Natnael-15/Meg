@@ -5,11 +5,14 @@ import { Settings } from './Settings';
 import { Sidebar, Titlebar, Finder, Projects, Guide } from './Navigation';
 import Composer from './Composer';
 import { Conversation } from './Chat';
+import { CompanionSettings } from './CompanionSettings';
+import { Presence } from './motion';
 import { Inspector } from './Inspector';
 
 export default function App() {
   const memory = useRef(new Map());
   const [session, setSession] = useState(null);
+  const [standby, setStandby] = useState({});
   const [config, setConfig] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -20,6 +23,7 @@ export default function App() {
     api
       .boot()
       .then((value) => {
+        setStandby(value.standby || {});
         setConfig(value.config);
         setSession(value);
       })
@@ -41,10 +45,10 @@ export default function App() {
         )}
       </div>
     );
-  return <Workspace key={session.id} {...{ session, setSession, config, setConfig, memory }} />;
+  return <Workspace key={session.id} {...{ session, setSession, config, setConfig, memory, standby, setStandby }} />;
 }
 
-function Workspace({ session, setSession, config, setConfig, memory }) {
+function Workspace({ session, setSession, config, setConfig, memory, standby, setStandby }) {
   const { id, data } = session;
   const [snapshot, setSnapshot] = useState(session.snapshot);
   const [scratch] = useState(() => {
@@ -99,9 +103,12 @@ function Workspace({ session, setSession, config, setConfig, memory }) {
   useEffect(
     () =>
       api.subscribe((event) => {
+        if (event.standby) setStandby(event.standby);
+        if (event.standbyError) setNotice(event.standbyError);
+        if (event.transition) document.documentElement.dataset.trip = event.transition;
         if (event.delta) setPartial((prev) => prev + event.delta);
       }),
-    [],
+    [setStandby],
   );
   useEffect(() => {
     // File contents, staged diffs and undo handles are deliberately session-only.
@@ -358,15 +365,37 @@ function Workspace({ session, setSession, config, setConfig, memory }) {
   }
   return (
     <div className={'shell ' + (mac ? 'mac ' : '') + (panel ? 'with-pane ' : '') + (hidden ? 'collapsed' : '')}>
-      {!hidden && (
-        <Sidebar
-          {...{ threads, snapshot, active, config, newChat, changeThread, setModal, openPanel, panel, askDelete, busy }}
-          collapse={toggleBar}
-        />
-      )}
+      <Presence>
+        {!hidden && (
+          <Sidebar
+            {...{
+              threads,
+              snapshot,
+              active,
+              config,
+              newChat,
+              changeThread,
+              setModal,
+              openPanel,
+              panel,
+              askDelete,
+              busy,
+            }}
+            collapse={toggleBar}
+          />
+        )}
+      </Presence>
       <div className="workspace">
         <Titlebar
-          {...{ hidden, snapshot, setModal, busy }}
+          {...{ hidden, snapshot, setModal, busy, standby }}
+          toggleStandby={async () => {
+            try {
+              await api.companionPrefs({ enabled: !standby.enabled });
+              notify(standby.enabled ? 'Standby off.' : 'Standby on. Close Meg to bring her onto your desktop.');
+            } catch (e) {
+              notify(e.message);
+            }
+          }}
           sample={id === 'sample'}
           expand={toggleBar}
           open={() => chooseProject()}
@@ -397,82 +426,93 @@ function Workspace({ session, setSession, config, setConfig, memory }) {
               />
             </div>
           </main>
-          {panel && (
-            <Inspector
-              {...{
-                panel,
-                setPanel,
-                snapshot,
-                id,
-                openSource,
-                pin,
-                pins,
-                notes,
-                refresh,
-                review,
-                decide,
-                notify,
-                edit,
-                busy,
-                scratch,
-                testing,
-                test,
-                check,
-                explain,
-              }}
-              canEdit={!!config.model}
-              saveNotes={setNotes}
-            />
-          )}
+          <Presence>
+            {panel && (
+              <Inspector
+                {...{
+                  panel,
+                  setPanel,
+                  snapshot,
+                  id,
+                  openSource,
+                  pin,
+                  pins,
+                  notes,
+                  refresh,
+                  review,
+                  decide,
+                  notify,
+                  edit,
+                  busy,
+                  scratch,
+                  testing,
+                  test,
+                  check,
+                  explain,
+                }}
+                canEdit={!!config.model}
+                saveNotes={setNotes}
+              />
+            )}
+          </Presence>
         </div>
       </div>
-      {modal === 'settings' && (
-        <Settings
-          {...{ config, close }}
-          localCLI={session.localCLI}
-          saved={(value) => {
-            setConfig(value);
-            setMode(value.model ? 'ask' : 'search');
-            notify(
-              value.hasKey && !value.encrypted
-                ? 'Key available until you quit Meg.'
-                : value.model
-                  ? 'Model selected · ' + value.model
-                  : 'Working offline',
-            );
-          }}
-        />
-      )}
-      {modal === 'projects' && <Projects {...{ id, forget, close }} folders={session.folders} choose={chooseProject} />}
-      {modal === 'search' && <Finder {...{ snapshot, threads, close, openSource, changeThread, busy }} />}
-      {modal === 'help' && <Guide {...{ close, setModal }} />}
-      {confirmation && (
-        <Modal label={confirmation.label} close={() => setConfirmation(null)}>
-          <p>{confirmation.message}</p>
-          <footer>
-            <button className="plain" onClick={() => setConfirmation(null)}>
-              Cancel
-            </button>
-            <button
-              className="primary danger"
-              onClick={() => {
-                setConfirmation(null);
-                confirmation.run();
-              }}
-            >
-              {confirmation.action}
-            </button>
-          </footer>
-        </Modal>
-      )}
-      {notice && (
-        <div className="toast" role="status">
-          {notice}
-          <IconButton label="Dismiss" onClick={() => notify('')}>
-            <X />
-          </IconButton>
-        </div>
-      )}
+      <Presence>
+        {modal === 'standby' && (
+          <CompanionSettings {...{ standby, config, close }} settings={() => setModal('settings')} />
+        )}
+        {modal === 'settings' && (
+          <Settings
+            {...{ config, close }}
+            localCLI={session.localCLI}
+            saved={(value) => {
+              setConfig(value);
+              setMode(value.model ? 'ask' : 'search');
+              notify(
+                value.hasKey && !value.encrypted
+                  ? 'Key available until you quit Meg.'
+                  : value.model
+                    ? 'Model selected · ' + value.model
+                    : 'Working offline',
+              );
+            }}
+          />
+        )}
+        {modal === 'projects' && (
+          <Projects {...{ id, forget, close }} folders={session.folders} choose={chooseProject} />
+        )}
+        {modal === 'search' && <Finder {...{ snapshot, threads, close, openSource, changeThread, busy }} />}
+        {modal === 'help' && <Guide {...{ close, setModal }} />}
+        {confirmation && (
+          <Modal label={confirmation.label} close={() => setConfirmation(null)}>
+            <p>{confirmation.message}</p>
+            <footer>
+              <button className="plain" onClick={() => setConfirmation(null)}>
+                Cancel
+              </button>
+              <button
+                className="primary danger"
+                onClick={() => {
+                  setConfirmation(null);
+                  confirmation.run();
+                }}
+              >
+                {confirmation.action}
+              </button>
+            </footer>
+          </Modal>
+        )}
+      </Presence>
+      <Presence>
+        {notice && (
+          <div className="toast" role="status">
+            {notice}
+            <IconButton label="Dismiss" onClick={() => notify('')}>
+              <X />
+            </IconButton>
+          </div>
+        )}
+      </Presence>
     </div>
   );
 }

@@ -26,9 +26,12 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - run: npm run art:check
       - run: npm run lint
       - run: npm test
       - run: node --test sample/Daybreak/tests/journal.test.js
       - run: npm run renderer:build
       - if: runner.os == 'Windows'
         run: npm run smoke
+      - if: runner.os == 'Windows'
+        run: npm run smoke:companion
