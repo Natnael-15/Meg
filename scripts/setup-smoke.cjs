@@ -25,7 +25,7 @@ async function main() {
     const p = await app.firstWindow();
     p.setDefaultTimeout(6500);
     p.on('pageerror', (e) => failures.push(e.message));
-    await p.getByText('Sample project').waitFor();
+    await p.locator('.shell[data-owner="sample"]').waitFor();
     return p;
   }
   try {

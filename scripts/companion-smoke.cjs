@@ -52,7 +52,7 @@ async function main() {
     await snap(page, 'welcome');
     await click(page, 'Skip setup');
     await page.locator('dialog.welcome').waitFor({ state: 'detached' });
-    await page.getByText('Sample project').waitFor();
+    await page.locator('.shell[data-owner="sample"]').waitFor();
     await page.getByRole('switch', { name: 'Standby' }).click();
     await click(page, 'Companion settings');
     const modal = page.getByRole('dialog');

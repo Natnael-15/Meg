@@ -35,7 +35,7 @@ async function run() {
     };
     await click('Skip setup');
     await page.locator('dialog.welcome').waitFor({ state: 'detached' });
-    await page.getByText('Sample project').waitFor();
+    await page.locator('.shell[data-owner="sample"]').waitFor();
     const connected = await page.getByText('Local model', { exact: true }).count();
     if (connected && !live) {
       await click('Settings');
