@@ -26,6 +26,7 @@ import {
   Cloud,
 } from 'lucide-react';
 import { Switch } from './CompanionSettings';
+import { Character } from './Characters';
 import { api, IconButton, Mark, mac, key, Modal } from './ui';
 
 const tools = [
@@ -52,6 +53,7 @@ export function Sidebar({
     const next = night ? 'day' : 'night';
     document.documentElement.dataset.theme = next;
     localStorage.setItem('theme', next);
+    api.companionTheme?.(next);
     setNight(!night);
   }
   return (
@@ -167,8 +169,10 @@ export function Titlebar({ hidden, expand, snapshot, sample, setModal, open, bus
       </button>
       <div className="standby-bar">
         <button title="Companion settings" aria-label="Companion settings" onClick={() => setModal('standby')}>
-          <Mark />
-          <span>Standby</span>
+          <span className="standby-face">
+            <Character kind={standby.kind || 'fox'} mood="idle" reduced />
+          </span>
+          <span className="standby-label">Standby</span>
           {standby.target && <i />}
         </button>
         <Switch label="Standby" value={!!standby.enabled} onChange={toggleStandby} />

@@ -3,19 +3,18 @@ const path = require('node:path');
 const { layout, Stroll } = require('./roaming');
 const { createObserver, eligible } = require('./observer');
 const { sharing } = require('./sharing');
+const { preferences, providers } = require('./companion-preferences');
+const { validReferenceLink } = require('./scene-transport');
 
-function preferences(input = {}) {
-  return {
-    enabled: input.enabled === true,
-    roam: input.roam !== false,
-    chime: input.chime !== false,
-    lookup: input.lookup === true,
-    period: [0, 45, 90, 180].includes(input.period) ? input.period : 90,
-  };
-}
 function createStandby({ getWindow, getConfig, profile, publish, load }) {
   let options = preferences(profile.state.standby);
-  let pet, tray, steps, watcher, proposal;
+  let saving = false;
+  let pet,
+    tray,
+    steps,
+    watcher,
+    proposal,
+    theme = 'day';
   let quitting = false,
     returning = false,
     locked = false,
@@ -47,17 +46,30 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
     tray?.setToolTip(status.watching ? 'Meg · Observing one window' : 'Meg · Standby');
   };
   async function configure(input) {
+    if (saving) throw Error('Please wait for settings to finish saving.');
     if (pet && !returning) throw Error('Return to the workspace first.');
     const next = preferences({ ...options, ...input });
     if (input.token && (!eligible(getConfig()) || !next.enabled))
       throw Error('Choose a local vision model before sharing a window.');
     if (!next.enabled) share.select(null);
     else if (input.token !== undefined) share.select(input.token);
-    options = next;
-    profile.state.standby = options;
-    await profile.persist();
-    push();
-    return info();
+    // Revocations take effect immediately, even when disk writes fail.
+    if (!next.enabled) options.enabled = false;
+    if (next.lookup === 'off' || (next.lookup === 'ask' && options.lookup === 'auto')) options.lookup = next.lookup;
+    if (next.period === 0) options.period = 0;
+    saving = true;
+    try {
+      await profile.persistStandby(next);
+      options = next;
+      return info();
+    } catch {
+      share.select(null);
+      profile.state.standby = options;
+      throw Error('Couldn’t save settings. Sharing was cleared. Check your storage and try again.');
+    } finally {
+      saving = false;
+      push();
+    }
   }
   function clearTarget() {
     share.select(null);
@@ -71,10 +83,10 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
     emit({ topic: null });
     resolve(allowed);
   }
-  function approveTopic(topic) {
+  function approveTopic(topic, kind) {
     return new Promise((resolve) => {
       proposal = { resolve, timer: setTimeout(() => respondToLookup(false), 25000) };
-      emit({ topic });
+      emit({ topic, provider: providers[kind] });
       bubble(true);
       send({ attention: options.chime });
     });
@@ -169,6 +181,10 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
       reply = null;
     }
   }
+  function quiet() {
+    respondToLookup(false);
+    watcher?.quiet(!status.quietUntil);
+  }
   function hold() {
     frozen = !frozen;
     steps?.stop();
@@ -181,6 +197,9 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
       { label: 'Open Meg', click: restore },
       { label: 'Stay put', type: 'checkbox', checked: frozen, click: hold },
       { label: 'Sound', type: 'checkbox', checked: options.chime, click: toggleSound },
+      ...(share.target && options.period
+        ? [{ label: status.quietUntil ? 'End quiet time' : 'Quiet for 30 minutes', click: quiet }]
+        : []),
       {
         label: 'Pass clicks through Meg',
         type: 'checkbox',
@@ -258,6 +277,8 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
     started = true;
     emit({
       watching: !!share.target,
+      kind: options.kind,
+      theme,
       target: share.target?.name || '',
       chime: options.chime,
       thinking: false,
@@ -289,7 +310,8 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
         show,
         approveTopic,
         revoke: clearTarget,
-        idle: () => !locked && !expanded && steps.mode !== 'drag' && powerMonitor.getSystemIdleTime() < 1200,
+        idle: () =>
+          !locked && !status.pass && !expanded && steps.mode !== 'drag' && powerMonitor.getSystemIdleTime() < 1200,
       });
       tick();
       if (firstVisit && !share.target) {
@@ -303,6 +325,14 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
     setTimeout(reveal, reduced ? 10 : 295);
   }
   function close(event) {
+    if (saving && !quitting) {
+      event.preventDefault();
+      profile.flush().then(() => {
+        const win = getWindow();
+        if (win && !win.isDestroyed() && !quitting) win.close();
+      });
+      return;
+    }
     if (quitting || !options.enabled || locked) return;
     event.preventDefault();
     if (pet) {
@@ -412,6 +442,9 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
       case 'hold':
         hold();
         break;
+      case 'quiet':
+        quiet();
+        break;
       case 'chime':
         toggleSound();
         break;
@@ -432,8 +465,7 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
         respondToLookup(value === true);
         break;
       case 'citation':
-        if (reply?.source === 'Wikipedia' && reply.link?.startsWith('https://en.wikipedia.org/wiki/'))
-          shell.openExternal(reply.link).catch(() => {});
+        if (reply?.link && validReferenceLink(reply.source, reply.link)) shell.openExternal(reply.link).catch(() => {});
         break;
     }
   });
@@ -469,6 +501,16 @@ function createStandby({ getWindow, getConfig, profile, publish, load }) {
     quitting = true;
     cleanup();
   });
-  return { info, list: share.list, configure, clearTarget, restore, close };
+  return {
+    info,
+    list: share.list,
+    configure,
+    clearTarget,
+    restore,
+    close,
+    setTheme: (value) => {
+      theme = value === 'night' ? 'night' : 'day';
+    },
+  };
 }
 module.exports = { createStandby, preferences };

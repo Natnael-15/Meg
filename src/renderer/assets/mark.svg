@@ -1,17 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <defs>
-    <linearGradient id="shell" x1="0%" y1="0%" x2="40%" y2="96%">
-      <stop stop-color="#374359"/><stop offset=".55" stop-color="#161b29"/><stop offset="1" stop-color="#0b0d17"/>
+    <linearGradient id="sienna" x1="25%" x2="65%" y1="0%" y2="100%">
+      <stop stop-color="#ffb65e"/><stop offset=".52" stop-color="#f2672d"/><stop offset="1" stop-color="#bb4528"/>
     </linearGradient>
-    <linearGradient id="ember" x1="0%" y1="0%" x2="20%" y2="100%">
-      <stop stop-color="#ffdc83"/><stop offset=".48" stop-color="#ff933d"/><stop offset="1" stop-color="#ff5827"/>
+    <linearGradient id="cream" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#fffbed"/><stop offset="1" stop-color="#ffdeb0"/>
     </linearGradient>
   </defs>
-  <path fill="url(#shell)" stroke="#59647c" stroke-width=".7" d="M3 29C3 21 6 8 13 7C18 6 20 15 24 15C28 15 30 6 35 7C42 8 45 21 45 29C45 38 37 41 24 41C11 41 3 38 3 29Z"/>
-  <path fill="#8594af" opacity=".7" d="M6.5 24Q8.8 6 15 9.7Q10.9 10.1 6.5 24ZM29.2 14.1Q35.2 4 39.4 13Q35.2 6.9 29.2 14.1Z"/>
-  <g fill="url(#ember)">
-    <rect x="13" y="21" width="6.4" height="11.5" rx="3.2" transform="rotate(-5 16 27)"/>
-    <rect x="28.6" y="21" width="6.4" height="11.5" rx="3.2" transform="rotate(5 32 27)"/>
+  <path d="M4 25C2 19 2 4 5 3Q8 1 18 11Q24 10 30 11Q40 1 43 3C46 4 46 19 44 25L47 30Q44 38 35 41L24 45L13 41Q4 38 1 30Z" fill="url(#sienna)"/>
+  <path d="M7 19Q6 14 7 8Q10 10 14 14ZM41 19Q42 14 41 8Q38 10 34 14Z" fill="#6a3430"/>
+  <path d="M4 30Q7 24 14 25Q20 25 24 33Q28 25 34 25Q41 24 44 30Q41 37 32 39L24 42L16 39Q7 37 4 30Z" fill="url(#cream)"/>
+  <g fill="#2e2023">
+    <ellipse cx="14" cy="27" rx="2.75" ry="3.55"/><ellipse cx="34" cy="27" rx="2.75" ry="3.55"/>
+    <path d="M20.4 33.1C20.4 30.7 27.6 30.7 27.6 33.1Q27.6 34.7 24 36.5Q20.4 34.7 20.4 33.1Z"/>
   </g>
-  <g fill="#fff7b9"><circle cx="16" cy="23.3" r="1.25"/><circle cx="32" cy="23.3" r="1.25"/></g>
 </svg>

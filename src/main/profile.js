@@ -24,12 +24,18 @@ async function openProfile(root, samplePath) {
     return folder;
   };
   let tail = Promise.resolve();
-  function save(file, data) {
-    const text = JSON.stringify(data);
+  function save(file, data, onSaved) {
     const write = async () => {
+      const text = JSON.stringify(typeof data === 'function' ? data() : data);
       const tmp = file + '.' + randomUUID() + '.tmp';
-      await fs.writeFile(tmp, text, { mode: 0o600, flag: 'wx' });
-      await fs.rename(tmp, file);
+      try {
+        await fs.writeFile(tmp, text, { mode: 0o600, flag: 'wx' });
+        await fs.rename(tmp, file);
+      } catch (error) {
+        await fs.rm(tmp, { force: true }).catch(() => {});
+        throw error;
+      }
+      onSaved?.();
     };
     const job = tail.then(write);
     tail = job.catch(() => {});
@@ -47,6 +53,16 @@ async function openProfile(root, samplePath) {
       return id;
     },
     persist: () => save(statePath, state),
+    // Publish a new grant only after atomic replacement succeeds. Other
+    // queued writes serialize the last committed preferences at write time.
+    persistStandby: (next) =>
+      save(
+        statePath,
+        () => ({ ...state, standby: next }),
+        () => {
+          state.standby = next;
+        },
+      ),
     async load(id) {
       await tail;
       return json(path.join(root, lookup(id).id + '.json'), { threads: [], notes: '' });

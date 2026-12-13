@@ -88,7 +88,7 @@ function poseLeg(limb, pose) {
 
 // Substep the springs so a delayed frame doesn't overshoot a pose, especially
 // when Chromium throttles a background window.
-function springs() {
+export function springs() {
   const values = {};
   return (name, goal, dt, frequency = 18, damping = 0.78) => {
     const s = (values[name] ??= { x: goal, v: 0 });

@@ -18,7 +18,7 @@ npm ci
 npm start
 ```
 
-Meg opens **Daybreak**, a small travel journal copied into your local profile. No account or model is needed to explore it.
+Choose a companion on the welcome screen or select **Skip setup**. Meg opens **Daybreak**, a small travel journal copied into your local profile. No account or model is needed to explore it.
 
 1. Select **Project brief**. Click a numbered citation to jump to the file and line behind it.
 2. In **Search** mode, ask `Where is search implemented?` Open `src/journal.js`. Its search currently treats spaces around a word as part of the query.
@@ -30,9 +30,11 @@ Meg opens **Daybreak**, a small travel journal copied into your local profile. N
 
 ## Standby
 
-Turn on **Standby** in the title bar and press **×**. Meg folds up the workspace and walks along the edges of your display. Drag her somewhere comfortable, or flick and release to see her bounce.
+Choose **Ember** the fox, **Pip** the bluebird, **Moss** the forest spirit or **Ink** the spider. Each one has its own movements and speech bubble. Click the companion beside the **Standby** switch to change your choice.
 
-<p align="center"><img src="./assets/companion.gif" width="560" alt="Meg unfolds her legs, walks across the desktop and blinks"></p>
+<p align="center"><img src="./assets/companion.gif" width="840" alt="Ember, Pip, Moss and Ink with their own speech bubbles"></p>
+
+Turn on **Standby** in the title bar and press **×**. Meg folds up the workspace and walks along the edges of your display. Drag her somewhere comfortable, or flick and release to see her bounce.
 
 - **Click** to open the speech bubble. With a local model connected you can chat there. **Double-click** to return to your project.
 - **Right-click** Meg or her tray icon to keep her in place, mute the chime, pass clicks through her, or quit. Use the tray icon to turn click-through off again.
@@ -40,11 +42,25 @@ Turn on **Standby** in the title bar and press **×**. Meg folds up the workspac
 
 ### Let Meg follow a video or game
 
-Connect a local model that understands images in **Settings**. Open **Standby → Choose window** and select a window with a unique title. Close the workspace. Try asking what just happened, or leave the bubble closed and let Meg comment when she notices a change.
+Connect a local model that understands images in **Settings**. Open **Standby → Window sharing → Choose window** and select a window with a unique title. Close the workspace. Try asking which visible character might suit your play style, or leave the bubble closed and let Meg occasionally comment on what she sees.
 
 Sharing is off by default. When enabled, Meg takes a small snapshot of the selected window shortly after entering standby, then checks every 90 seconds by default. Choose **Only when asked** for manual snapshots, or set an interval of 45 seconds to 3 minutes. Similar frames skip model processing. Local vision can use substantial CPU, GPU and memory. Games in exclusive fullscreen and protected video may be unavailable.
 
-The green eye pauses observation. Returning to the workspace, locking the computer or a detected window title change ends sharing. Meg keeps the short companion conversation in memory and does not save snapshots. Window titles and images go to the selected local model, so use a server you trust and avoid sensitive windows. **Offer lookups** lets Meg suggest a public topic. Review each topic before sending it to Wikipedia.
+**Want some space?** Meg spaces out comments after two go unanswered. Tap the bell or tell her “let me focus” for 30 minutes without automatic snapshots or comments. You can still ask questions. Tap the bell again to end quiet time early.
+
+The green eye pauses observation entirely. Returning to the workspace, locking the computer or a detected window title change ends sharing. Meg keeps the short companion conversation in memory and does not save snapshots. Images and, in some modes, window titles go to the selected local model. Use a server you trust and avoid sensitive windows.
+
+### Choose when Meg can look things up
+
+Meg remembers the **Online lookups** choice from setup. Change it in **Standby** at any time. Existing users who enabled lookups in 3.1 start with **Ask first**.
+
+| Setting | What leaves the device |
+| --- | --- |
+| Off | No companion lookup requests. This is the default. |
+| Ask first | Meg shows you a proposed public topic and the services she might use. You approve each lookup. |
+| Automatic | Meg can send matching game, show and music titles from your current message or shared window title without asking again. General topics still need a direct request and approval. |
+
+Lookups use Steam for games, Apple for shows and music, and Wikipedia for other topics or missing matches. Only the proposed title and catalog identifiers go to those services. A title can still reveal what you’re watching or playing. Follow the source link in the bubble to check a result. Catalogs can miss a title, and local models can make mistakes about gameplay or context.
 
 ## Work in your own folder
 
@@ -108,6 +124,7 @@ Meg 3 starts fresh. It leaves the earlier profile alone and does not import old 
 | `npm run smoke:companion` | Check the standby switch, close and restore, bubble, sound and movement controls in an isolated Electron profile. |
 | `npm run smoke:companion -- --live` | Ask a local vision model about a test window containing the Daybreak landscape. |
 | `npm run smoke:companion -- --lookup` | Exercise automatic comments and lookup approval using the test window and simulated network responses. |
+| `npm run smoke:setup` | Check first-run choices, saved permission levels, themed companions, an automatic Steam lookup and a failed settings write with simulated services. |
 | `npm run art:check` | Check both landscape PNGs for extra metadata. Run `node scripts/clean-art.mjs` to remove it and verify the decoded pixels. |
 | `npm run build:win` | Build an unpacked Windows app and NSIS installer under `dist`. |
 

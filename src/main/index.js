@@ -121,6 +121,7 @@ const actions = {
   },
   companionPrefs: (input) => standby.configure(input),
   companionWindows: () => standby.list(),
+  companionTheme: (value) => standby.setTheme(value),
   quit: () => app.quit(),
   async open() {
     const { filePaths, canceled } = await dialog.showOpenDialog(win, {

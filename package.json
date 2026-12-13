@@ -1,6 +1,6 @@
 {
   "name": "meg",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "description": "Meg — a local-first project assistant for understanding, reviewing and editing code.",
   "author": "Natnael-15",
   "main": "src/main/index.js",
@@ -20,7 +20,8 @@
     "smoke:live": "node scripts/smoke.cjs --live",
     "icons": "node scripts/icons.mjs",
     "art:check": "node scripts/clean-art.mjs --check",
-    "smoke:companion": "node scripts/companion-smoke.cjs"
+    "smoke:companion": "node scripts/companion-smoke.cjs",
+    "smoke:setup": "node scripts/setup-smoke.cjs"
   },
   "build": {
     "appId": "com.meg.studio",

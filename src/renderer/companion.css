@@ -3,7 +3,6 @@
 .vision-title,
 .option-row,
 .cadence,
-.den,
 .pet-tools,
 .speech header,
 .speech form,
@@ -22,9 +21,10 @@
   font-weight: 480;
   gap: 6px;
 }
-.standby-bar .mark {
-  width: 20px;
-  height: 20px;
+.standby-face {
+  width: 26px;
+  height: 24px;
+  display: block;
 }
 .standby-bar i {
   background: #43a17b;
@@ -60,26 +60,6 @@ button.switch span {
 button.switch[aria-checked='true'] span {
   transform: translateX(14px);
 }
-.companion-settings {
-  width: min(495px, 94vw);
-}
-.companion-settings .den {
-  background: #e8eef4;
-  border-radius: 15px;
-  padding: 9px 17px 10px 5px;
-  gap: 7px;
-  margin: 0 0 10px;
-}
-.mini-meg {
-  flex: 0 0 124px;
-  height: 112px;
-}
-.den h3 {
-  font: 520 25px var(--serif);
-  letter-spacing: -0.03em;
-  margin: 4px 0;
-}
-.den p,
 .vision-box p {
   font-size: 12.5px;
   line-height: 1.48;
@@ -160,11 +140,8 @@ button.switch[aria-checked='true'] span {
 .companion-settings footer {
   margin-top: 14px;
 }
-:root[data-theme='night'] .den {
-  background: #2d3847;
-}
 @media (max-width: 1040px) {
-  .standby-bar span:not(.switch span),
+  .standby-bar .standby-label,
   .titlebar .sample-badge {
     display: none;
   }
@@ -317,13 +294,20 @@ button.switch[aria-checked='true'] span {
   height: 15px;
 }
 .speech .remark {
-  max-height: 92px;
+  max-height: 86px;
   min-height: 37px;
   overflow: auto;
   overflow-wrap: anywhere;
   font-size: 13.5px;
   line-height: 1.5;
   user-select: text;
+}
+.lookup-note {
+  display: block;
+  margin-top: 4px;
+  color: inherit;
+  font-size: 11px;
+  opacity: 0.8;
 }
 .remark .link {
   display: flex;

@@ -4,6 +4,7 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 const load = createRequire(import.meta.url);
 const { createObserver, eligible, sameScene } = load('../../main/observer');
 const { Stroll, layout, PET } = load('../../main/roaming');
+const { preferences, permission } = load('../../main/companion-preferences');
 const area = { x: -1440, y: 20, width: 1440, height: 860 };
 
 describe('desktop motion', () => {
@@ -78,6 +79,72 @@ afterEach(() => {
   vi.useRealTimers();
 });
 describe('bounded observation', () => {
+  it('never upgrades a legacy approval to unattended access', () => {
+    expect(preferences()).toMatchObject({ kind: 'fox', enabled: false, lookup: 'off', setupComplete: false });
+    expect(preferences({ kind: 'other', lookup: true, token: 'secret' })).toMatchObject({ kind: 'fox', lookup: 'ask' });
+    expect(preferences({ lookup: 'yes' }).lookup).toBe('off');
+    expect(preferences({ kind: 'bird', lookup: 'auto', target: 'Inbox' })).not.toHaveProperty('target');
+    expect(permission('auto', 'music', false)).toBe('allow');
+    expect(permission('auto', 'general', true)).toBe('ask');
+    expect(permission('auto', 'general', false)).toBe('off');
+    expect(permission('auto', 'other', true)).toBe('off');
+  });
+  it('skips even the capture step on a private window', async () => {
+    const f = fixture({ target: { ...chosen, name: 'Gmail Inbox' } });
+    await f.watch.run('Anything interesting?');
+    expect(f.capture).not.toHaveBeenCalled();
+    expect(f.revoke).toHaveBeenCalledOnce();
+    f.watch.stop();
+  });
+  it('suspends automatic snapshots for half an hour and allows a manual question', async () => {
+    const talk = vi.fn(async () => ({ text: 'Catch you later.' }));
+    const f = fixture({ talk, options: { lookup: 'auto', period: 45 } });
+    await f.watch.run('I’m not in the mood to chat.');
+    expect(talk.mock.calls[0][0].lookup).toBe(false);
+    await vi.advanceTimersByTimeAsync(900000);
+    expect(f.capture).not.toHaveBeenCalled();
+    await f.watch.run('One thing, what’s this?');
+    expect(f.capture).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(900001);
+    expect(f.capture).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(45000);
+    expect(f.capture).toHaveBeenCalledTimes(2);
+    f.watch.stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+  it('backs off after two unanswered comments and resets on interaction', async () => {
+    let scene = 0;
+    const f = fixture({ preview: () => Buffer.alloc(12, (scene += 20)) });
+    await vi.advanceTimersByTimeAsync(190000);
+    expect(f.capture).toHaveBeenCalledTimes(2);
+    await f.watch.run('How about this?');
+    await vi.advanceTimersByTimeAsync(90000);
+    expect(f.capture).toHaveBeenCalledTimes(4);
+    f.watch.stop();
+  });
+  it('only asks where needed and limits repeated background lookups', async () => {
+    const approveTopic = vi.fn(async () => true);
+    const access = [];
+    const vision = async ({ approveTopic }) => {
+      access.push(await approveTopic('Stardew Valley', 'game'));
+      return { text: 'Try the forest farm.' };
+    };
+    let scene = 0;
+    const f = fixture({
+      options: { period: 45, lookup: 'auto' },
+      preview: () => Buffer.alloc(12, (scene += 20)),
+      approveTopic,
+      vision,
+    });
+    await vi.advanceTimersByTimeAsync(51000);
+    expect(access).toEqual([true, false]);
+    expect(approveTopic).not.toHaveBeenCalled();
+    f.watch.stop();
+    const g = fixture({ options: { period: 45, lookup: 'ask' }, approveTopic, vision });
+    await g.watch.run('What is this game?');
+    expect(approveTopic).toHaveBeenCalledExactlyOnceWith('Stardew Valley', 'game');
+    g.watch.stop();
+  });
   it('requires local inference and explicit selection', async () => {
     expect(eligible({ model: 'x', endpoint: 'https://example.org' })).toBe(false);
     const f = fixture({ target: null });
@@ -118,6 +185,24 @@ describe('bounded observation', () => {
     f.watch.pause(false);
     await vi.advanceTimersByTimeAsync(200000);
     expect(f.capture).toHaveBeenCalledTimes(1);
+  });
+  it('rechecks a shared title before a delayed automatic lookup', async () => {
+    let title = chosen.name;
+    const sent = vi.fn();
+    const f = fixture({
+      options: { period: 90, lookup: 'auto' },
+      enumerate: async () => [{ ...chosen, name: title }],
+      vision: async ({ approveTopic }) => {
+        title = 'New tab';
+        if (await approveTopic('Public game', 'game')) sent();
+        return { text: 'Stale reply' };
+      },
+    });
+    await f.watch.run('', true);
+    expect(sent).not.toHaveBeenCalled();
+    expect(f.revoke).toHaveBeenCalledOnce();
+    expect(f.show.mock.calls[0][0].notice).toMatch(/shared window changed/);
+    f.watch.stop();
   });
   it('ignores queued replies on pause and serializes model calls', async () => {
     let finish;

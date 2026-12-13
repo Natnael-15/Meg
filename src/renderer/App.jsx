@@ -23,6 +23,7 @@ export default function App() {
     api
       .boot()
       .then((value) => {
+        api.companionTheme?.(document.documentElement.dataset.theme);
         setStandby(value.standby || {});
         setConfig(value.config);
         setSession(value);
@@ -60,7 +61,7 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
   const [notes, setNotes] = useState(data.notes);
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('collapse') === 'true');
   const [panel, setPanel] = useState(null);
-  const [modal, setModal] = useState(null);
+  const [modal, setModal] = useState(standby.setupComplete === false ? 'welcome' : null);
   const [confirmation, setConfirmation] = useState(null);
   const [notice, setNotice] = useState(session.warning);
   const [text, setText] = useState('');
@@ -458,12 +459,18 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
         </div>
       </div>
       <Presence>
-        {modal === 'standby' && (
-          <CompanionSettings {...{ standby, config, close }} settings={() => setModal('settings')} />
+        {(modal === 'welcome' || modal === 'standby' || modal === 'sharing') && (
+          <CompanionSettings
+            {...{ standby, config, close }}
+            welcome={modal === 'welcome'}
+            showSharing={modal === 'sharing'}
+            settings={() => setModal('standby-model')}
+          />
         )}
-        {modal === 'settings' && (
+        {(modal === 'settings' || modal === 'standby-model') && (
           <Settings
-            {...{ config, close }}
+            config={config}
+            close={modal === 'standby-model' ? () => setModal('sharing') : close}
             localCLI={session.localCLI}
             saved={(value) => {
               setConfig(value);

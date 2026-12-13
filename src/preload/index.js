@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 const methods = [
   'boot',
   'companionPrefs',
+  'companionTheme',
   'companionWindows',
   'quit',
   'open',

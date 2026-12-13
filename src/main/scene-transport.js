@@ -1,4 +1,5 @@
 const { normalizeEndpoint } = require('./assistant-transport');
+const { lookupTitle, isPublicTitle, validReferenceLink } = require('./references');
 
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]']);
 const MAX_REPLY = 64 * 1024;
@@ -40,6 +41,7 @@ async function json(url, options, timeout, signal) {
       if (response.redirected || (response.status >= 300 && response.status < 400)) {
         throw new Error('Window commentary blocked a server redirect.');
       }
+      if (options.method === 'GET') return null;
       if ([401, 403].includes(response.status)) throw new Error('Check the local server API key.');
       throw new Error('The server rejected this request. Load a model that accepts images.');
     }
@@ -55,6 +57,9 @@ async function json(url, options, timeout, signal) {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch (error) {
     if (signal?.aborted) throw new DOMException('Window commentary cancelled.', 'AbortError');
+    if (options.method === 'GET' && (deadline.aborted || error instanceof SyntaxError || error instanceof TypeError)) {
+      return null;
+    }
     if (deadline.aborted) throw new Error('The local model took too long. Try a smaller vision model.');
     if (error instanceof SyntaxError) throw new Error('The local model returned an unreadable response.');
     if (error instanceof TypeError) throw new Error('Cannot reach the local vision model. Check the server.');
@@ -75,10 +80,11 @@ async function generate({ url, model, ollama, headers }, system, data, jpeg, sig
       ];
   }
   const payload = { model, stream: false, messages: [{ role: 'system', content: system }, user] };
+  const temperature = data.question ? 0.25 : 0.55;
   if (ollama) {
-    Object.assign(payload, { think: false, format: 'json', options: { num_predict: 256, temperature: 0.55 } });
+    Object.assign(payload, { think: false, format: 'json', options: { num_predict: 256, temperature } });
   } else {
-    Object.assign(payload, { max_tokens: 512, temperature: 0.55 });
+    Object.assign(payload, { max_tokens: 512, temperature });
     if (/qwen/i.test(model)) {
       // LM Studio's Qwen 3.5 runtime honors reasoning_effort. Template-only
       // controls can otherwise leave the whole token budget in reasoning.
@@ -98,35 +104,24 @@ async function generate({ url, model, ollama, headers }, system, data, jpeg, sig
   return value;
 }
 
-// One exact-title query. This call has no access to the frame, credentials,
-// conversation, window title or URLs in the model output.
-async function reference(topic, signal) {
-  const url = new URL('https://en.wikipedia.org/w/api.php');
-  url.search = new URLSearchParams({
-    action: 'query',
-    format: 'json',
-    formatversion: '2',
-    prop: 'extracts|pageprops',
-    ppprop: 'disambiguation',
-    exintro: '1',
-    explaintext: '1',
-    exchars: '650',
-    redirects: '1',
-    titles: topic,
+// A single deadline bounds search, optional game details and fallback together.
+// Only the approved title and catalog IDs leave Meg, never a frame or chat.
+async function reference(topic, signal, kind = 'general') {
+  const limit = AbortSignal.timeout(6500);
+  const active = signal ? AbortSignal.any([signal, limit]) : limit;
+  return lookupTitle(topic, kind, (endpoint, params) => {
+    const url = new URL(endpoint);
+    url.search = new URLSearchParams(params);
+    return json(
+      url.href,
+      {
+        method: 'GET',
+        headers: { Accept: 'application/json', 'User-Agent': 'Meg/3.2 (https://github.com/Natnael-15/Meg)' },
+      },
+      4000,
+      active,
+    );
   });
-  const data = await json(
-    url.href,
-    {
-      method: 'GET',
-      headers: { Accept: 'application/json', 'User-Agent': 'Meg/3.1 (https://github.com/Natnael-15/Meg)' },
-    },
-    4500,
-    signal,
-  );
-  const page = data?.query?.pages?.[0];
-  if (page?.ns !== 0 || page.missing || page.pageprops?.disambiguation !== undefined) return null;
-  if (typeof page.extract !== 'string' || !page.extract.trim()) return null;
-  return page.extract.trim().slice(0, 800);
 }
 
-module.exports = { localModel, generate, reference };
+module.exports = { localModel, generate, reference, isPublicTitle, validReferenceLink };

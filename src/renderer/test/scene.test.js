@@ -132,7 +132,7 @@ describe('opt-in public reference', () => {
       requests.mockResolvedValueOnce(answer({ text, topic }));
       expect(await observeFrame(props)).toEqual({ text });
     }
-    expect(approveTopic).toHaveBeenCalledExactlyOnceWith(topic);
+    expect(approveTopic).toHaveBeenCalledExactlyOnceWith(topic, 'general');
     expect(requests).toHaveBeenCalledTimes(3);
   });
 
@@ -182,7 +182,7 @@ describe('opt-in public reference', () => {
         approveTopic,
       }),
     ).toEqual({ text: revised, topic, source: 'Wikipedia', link: 'https://en.wikipedia.org/wiki/Hollow_Knight' });
-    expect(approveTopic).toHaveBeenCalledExactlyOnceWith(topic);
+    expect(approveTopic).toHaveBeenCalledExactlyOnceWith(topic, 'general');
     expect(requests).toHaveBeenCalledTimes(3);
     const [raw, options] = requests.mock.calls[1];
     const url = new URL(raw);

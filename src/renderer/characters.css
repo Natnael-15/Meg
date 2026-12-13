@@ -1,0 +1,204 @@
+/* Only the speech surface changes. The desktop window stays the same size
+   and --tail still points at the character when the bubble hugs an edge. */
+.companion-stage[data-kind='fox'] {
+  --sheet: #fff8ed;
+  --dusk: #352b29;
+  --tint: #a54621;
+  --glow: #ffaf79;
+}
+.companion-stage[data-kind='bird'] {
+  --sheet: #f0faff;
+  --dusk: #1e3244;
+  --tint: #225e88;
+  --glow: #8cd6ef;
+}
+.companion-stage[data-kind='sprout'] {
+  --sheet: #f3f9eb;
+  --dusk: #1d332c;
+  --tint: #25644d;
+  --glow: #a0daa6;
+}
+.companion-stage[data-kind='spider'] {
+  --sheet: #242b3b;
+  --dusk: #202634;
+  --tint: #ffb370;
+  --glow: #ffb370;
+}
+.companion-stage[data-kind] .speech {
+  --focus: var(--tint);
+  --surface: var(--sheet);
+  --text: #252729;
+  --hover: color-mix(in srgb, var(--focus) 10%, transparent);
+  --secondary: color-mix(in srgb, var(--surface), var(--text) 72%);
+  --well: color-mix(in srgb, var(--surface), var(--focus) 9%);
+  color: var(--text);
+  background: var(--surface);
+  border-color: transparent;
+  box-shadow: none;
+  filter: drop-shadow(0 2px 5px #18212a2b) drop-shadow(0 0 1px #18212a27);
+}
+:root[data-theme='night'] .companion-stage[data-kind] .speech,
+.companion-stage[data-theme='night'][data-kind] .speech,
+.companion-stage[data-kind='spider'] .speech {
+  --focus: var(--glow);
+  --surface: var(--dusk);
+  --text: #fffbf1;
+}
+.companion-stage[data-kind] .speech::before,
+.companion-stage[data-kind] .speech::after {
+  position: absolute;
+  pointer-events: none;
+  content: '';
+}
+.companion-stage[data-kind] .speech::after {
+  background: var(--surface);
+  width: 28px;
+  height: 16px;
+  bottom: -14px;
+  left: calc(var(--tail) - 14px);
+  border-radius: 0;
+  transform: none;
+}
+.companion-stage[data-kind] .speech.below::after {
+  top: -14px;
+  bottom: auto;
+  transform: scaleY(-1);
+}
+.companion-stage[data-kind='bird'] .speech.below::before {
+  bottom: -15px;
+  top: auto;
+  transform: scaleY(-1);
+}
+.companion-stage[data-kind] .speech header strong {
+  color: var(--focus);
+  font-size: 16px;
+  font-weight: 600;
+}
+.companion-stage[data-kind] .speech :is(header small, .icon-btn, .plain, .lookup-note),
+.companion-stage[data-kind] .speech input::placeholder {
+  color: var(--secondary);
+}
+.companion-stage[data-kind] .speech input {
+  color: var(--text);
+}
+.companion-stage[data-kind] .speech :is(.link, .secondary) {
+  color: var(--focus);
+}
+.companion-stage[data-kind] .speech :is(form, .secondary) {
+  background: var(--well);
+  border-color: var(--well);
+}
+.companion-stage[data-kind] .speech :is(form button, .primary),
+.companion-stage[data-kind] .speech :is(form button, .primary):not(:disabled):hover {
+  color: var(--surface);
+  background: var(--focus);
+}
+.companion-stage[data-kind] .speech form button:not(:disabled):hover {
+  filter: brightness(1.13);
+}
+.companion-stage[data-kind] .speech .secondary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--surface), var(--focus) 15%);
+}
+
+/* Ember has pointed ears and a curled tail. */
+.companion-stage[data-kind='fox'] .speech {
+  border-radius: 23px 23px 36px 36px / 19px 19px 27px 27px;
+}
+.companion-stage[data-kind='fox'] .speech::before {
+  top: -15px;
+  left: 18px;
+  right: 18px;
+  height: 17px;
+  background: linear-gradient(#b65835 0 21%, #f3813e 24%, #ffb569);
+  clip-path: polygon(
+    0 100%,
+    2px 2px,
+    4px 0,
+    7px 0,
+    24px 100%,
+    calc(100% - 24px) 100%,
+    calc(100% - 7px) 0,
+    calc(100% - 4px) 0,
+    calc(100% - 2px) 2px,
+    100% 100%
+  );
+}
+.companion-stage[data-kind='fox'] .speech::after {
+  clip-path: path('M0 0H28Q24 8 9 16Q14 7 0 0Z');
+}
+.companion-stage[data-kind='fox'] .speech.below::before {
+  left: 12px;
+  right: 12px;
+  height: 14px;
+  top: -11px;
+  clip-path: polygon(0 100%, 1% 8%, 2% 1%, 3% 1%, 7% 100%, 93% 100%, 97% 1%, 98% 1%, 99% 8%, 100% 100%);
+}
+
+/* Pip's cloud has a pair of floating thought bubbles. */
+.companion-stage[data-kind='bird'] .speech {
+  border-radius: 40px 40px 34px 34px / 35px 35px 32px 32px;
+  padding-inline: 20px;
+}
+.companion-stage[data-kind='bird'] .speech::before {
+  top: -15px;
+  left: 15%;
+  width: 64%;
+  height: 17px;
+  background:
+    radial-gradient(ellipse 22% 118% at 24% 160%, var(--surface) 96%, transparent 100%),
+    radial-gradient(ellipse 20% 140% at 51% 140%, var(--surface) 96%, transparent 100%),
+    radial-gradient(ellipse 16% 95% at 77% 150%, var(--surface) 96%, transparent 100%);
+}
+.companion-stage[data-kind='bird'] .speech::after {
+  background:
+    radial-gradient(circle at 10px 9px, var(--surface) 4.5px, transparent 5.5px),
+    radial-gradient(circle at 20px 13px, var(--surface) 2.5px, transparent 3px);
+}
+
+/* Moss grows a pair of leaves above the arch. */
+.companion-stage[data-kind='sprout'] .speech {
+  border-radius: 38px 14px 38px 14px;
+  padding-inline: 18px;
+}
+.companion-stage[data-kind='sprout'] .speech::before {
+  top: -15px;
+  left: 36px;
+  width: 44px;
+  height: 17px;
+  background: linear-gradient(165deg, #b1d57c, #499b66 58%, #276859);
+  clip-path: path('M18 17Q4 18 0 4Q15 4 18 14Q21 0 40 0Q36 14 21 15L21 17Z');
+}
+.companion-stage[data-kind='sprout'] .speech::after {
+  clip-path: path('M4 0H24Q22 13 5 16Q10 8 4 0Z');
+}
+.companion-stage[data-kind='sprout'] .speech.below::before {
+  left: clamp(36px, calc((50% - var(--tail)) * 100), 78%);
+}
+.companion-stage[data-kind='sprout'] .speech form {
+  border-radius: 14px 8px 19px 8px;
+}
+
+/* Ink keeps the darker palette of the original shell. */
+.companion-stage[data-kind='spider'] .speech {
+  border-radius: 10px 24px 10px 24px;
+  border-color: #455065;
+  background: linear-gradient(115deg, #2e394f, transparent 50%), var(--surface);
+}
+.companion-stage[data-kind='spider'] .speech::before {
+  height: 5px;
+  width: 26px;
+  right: 28px;
+  top: -2px;
+  border-radius: 2px;
+  background: linear-gradient(115deg, #ffb971 0 42%, transparent 43% 58%, #ff8a52 59%);
+}
+.companion-stage[data-kind='spider'] .speech.below::before {
+  bottom: -2px;
+  top: auto;
+}
+.companion-stage[data-kind='spider'] .speech::after {
+  clip-path: polygon(0 0, 100% 0, 53% 100%, 47% 100%);
+}
+.companion-stage[data-kind='spider'] .speech form {
+  border-radius: 8px 16px 8px 16px;
+}

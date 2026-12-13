@@ -33,6 +33,8 @@ async function run() {
       const output = live && ['home', 'review', 'brief', 'night'].includes(name) ? 'assets' : 'dist/screenshots';
       await page.screenshot({ path: path.join(output, name + '.png') });
     };
+    await click('Skip setup');
+    await page.locator('dialog.welcome').waitFor({ state: 'detached' });
     await page.getByText('Sample project').waitFor();
     const connected = await page.getByText('Local model', { exact: true }).count();
     if (connected && !live) {

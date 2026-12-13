@@ -1,6 +1,20 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowUp, ArrowUpRight, Eye, EyeOff, Pin, PinOff, Volume2, VolumeX, X, Square, BookOpen } from 'lucide-react';
-import Critter from './Critter';
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Eye,
+  EyeOff,
+  Pin,
+  PinOff,
+  Volume2,
+  VolumeX,
+  X,
+  Square,
+  BookOpen,
+  BellOff,
+  BellRing,
+} from 'lucide-react';
+import { Character } from './Characters';
 import { IconButton } from './ui';
 
 const bridge = window.companion;
@@ -38,7 +52,10 @@ export default function Companion() {
   useEffect(() => {
     let arrive, speak;
     const unsubscribe = bridge.subscribe((event) => {
-      if (event.state) setState(event.state);
+      if (event.state) {
+        document.documentElement.dataset.theme = event.state.theme || 'day';
+        setState(event.state);
+      }
       if (event.motion) setMotion(event.motion);
       if (event.placement) setPos(event.placement);
       if (event.closing !== undefined) setClosing(event.closing);
@@ -102,10 +119,14 @@ export default function Companion() {
                 ? 'sleep'
                 : 'idle';
   const { reply, watching, topic, thinking } = state;
-  const title = watching ? 'Watching' : state.target ? 'Paused' : 'On your desktop';
+  const quiet = !!state.quietUntil;
+  const time = quiet && new Date(state.quietUntil).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const title = watching ? (quiet ? 'Quiet until ' + time : 'Watching') : state.target ? 'Paused' : 'On your desktop';
   const hint = watching
     ? state.period
-      ? 'Ask about this window. Close this bubble for occasional comments.'
+      ? quiet
+        ? 'Ask me anything. Automatic comments are off until ' + time + '.'
+        : 'Ask about this window. Close this bubble for occasional comments.'
       : 'Ask about this window or select Look now. Automatic comments are off.'
     : state.model
       ? 'Ask me anything. I can’t see your screen.'
@@ -113,6 +134,7 @@ export default function Companion() {
   return (
     <div
       className="companion-stage"
+      data-kind={state.kind || 'fox'}
       onContextMenu={(e) => {
         e.preventDefault();
         send('menu');
@@ -132,7 +154,7 @@ export default function Companion() {
         }}
         onDoubleClick={() => send('restore')}
       >
-        <Critter {...motion} mood={mood} reduced={reduced} />
+        <Character kind={state.kind || 'fox'} {...motion} mood={mood} reduced={reduced} />
       </button>
       {state.target && (
         <button
@@ -167,7 +189,7 @@ export default function Companion() {
           <div className="remark" aria-live="polite">
             {topic ? (
               <div>
-                Look up <b>{topic}</b> on Wikipedia? Only this topic will be sent.
+                Send <b>{topic}</b> to {state.provider} for a lookup?
                 <div className="consent">
                   <button className="secondary" onClick={() => send('approve', false)}>
                     Skip
@@ -192,8 +214,11 @@ export default function Companion() {
                 {reply?.link && (
                   <button className="link" onClick={() => send('citation')}>
                     <BookOpen />
-                    {reply.topic} · Wikipedia
+                    {reply.topic} · {reply.source}
                   </button>
+                )}
+                {reply?.consulted && !reply.link && (
+                  <small className="lookup-note">Looked up “{reply.consulted.topic}”</small>
                 )}
               </>
             )}
@@ -209,6 +234,11 @@ export default function Companion() {
               <button className="plain" onClick={() => send('pause')}>
                 {watching ? 'Pause' : 'Resume'}
               </button>
+            )}
+            {state.target && !!state.period && (
+              <IconButton label={quiet ? 'End quiet time' : 'Quiet for 30 minutes'} onClick={() => send('quiet')}>
+                {quiet ? <BellRing /> : <BellOff />}
+              </IconButton>
             )}
             <IconButton label={state.frozen ? 'Wake' : 'Stay put'} onClick={() => send('hold')}>
               {state.frozen ? <PinOff /> : <Pin />}

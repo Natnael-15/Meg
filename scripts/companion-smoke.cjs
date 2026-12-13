@@ -48,6 +48,9 @@ async function main() {
     inspect(page);
     assert.equal(await app.evaluate(({ app }) => app.getPath('userData')), root);
     const click = (p, name) => p.getByRole('button', { name, exact: true }).click();
+    await snap(page, 'welcome');
+    await click(page, 'Skip setup');
+    await page.locator('dialog.welcome').waitFor({ state: 'detached' });
     await page.getByText('Sample project').waitFor();
     await page.getByRole('switch', { name: 'Standby' }).click();
     await click(page, 'Companion settings');
@@ -71,6 +74,7 @@ async function main() {
           .find((w) => w.getTitle() === 'Meg')
           .focus(),
       );
+      await click(page, 'Window sharing Off');
       await click(page, 'Choose window');
       const item = page.locator('.choice-list button').filter({ hasText: title });
       await item.click();
