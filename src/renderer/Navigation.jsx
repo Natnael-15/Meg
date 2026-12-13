@@ -14,17 +14,13 @@ import {
   Minus,
   Square,
   Folder,
-  FolderOpen,
-  FolderPlus,
   MessageSquare,
-  Trash2,
-  ChevronDown,
-  Check,
   GitBranch,
   ShieldCheck,
   CircleHelp,
   Cloud,
 } from 'lucide-react';
+import Library from './Library';
 import { Switch } from './CompanionSettings';
 import { Character } from './Characters';
 import { api, IconButton, Mark, mac, key, Modal } from './ui';
@@ -35,17 +31,16 @@ const tools = [
   { label: 'Notes', icon: NotebookPen },
 ];
 export function Sidebar({
-  snapshot,
-  threads,
+  library,
+  id,
   active,
   config,
   newChat,
   collapse,
-  changeThread,
   setModal,
-  openPanel,
-  panel,
-  askDelete,
+  choose,
+  forget,
+  editThread,
   busy,
 }) {
   const [night, setNight] = useState(() => document.documentElement.dataset.theme === 'night');
@@ -75,42 +70,7 @@ export function Sidebar({
           Search<kbd aria-hidden="true">{key} K</kbd>
         </button>
       </nav>
-      <div className="eyebrow">Project</div>
-      <nav>
-        {tools.map(({ label, icon: Icon }) => (
-          <button
-            aria-label={label}
-            key={label}
-            onClick={() => openPanel(label)}
-            className={panel?.view === label ? 'active' : ''}
-          >
-            <Icon />
-            {label}
-            {label === 'Files' && (
-              <small>
-                {snapshot.files.length}
-                {snapshot.truncated ? '+' : ''}
-              </small>
-            )}
-            {label === 'Changes' && !!snapshot.changes.length && <small>{snapshot.changes.length}</small>}
-          </button>
-        ))}
-      </nav>
-      <div className="eyebrow">Recent chats</div>
-      <div className="history">
-        {!threads.length && <p>Chats for this project will appear here.</p>}
-        {threads.map((t) => (
-          <div className={'thread ' + (t.id === active ? 'active' : '')} key={t.id}>
-            <button title={t.title} onClick={() => changeThread(t.id)} disabled={busy}>
-              <MessageSquare />
-              <span>{t.title}</span>
-            </button>
-            <IconButton label={'Delete ' + t.title} onClick={() => askDelete(t)} disabled={busy}>
-              <Trash2 />
-            </IconButton>
-          </div>
-        ))}
-      </div>
+      <Library groups={library} {...{ id, active, busy, choose, forget, editThread }} open={() => choose()} />
       <nav className="foot">
         <button onClick={() => setModal('help')}>
           <CircleHelp />
@@ -140,7 +100,18 @@ export function Sidebar({
     </aside>
   );
 }
-export function Titlebar({ hidden, expand, snapshot, sample, setModal, open, busy, standby, toggleStandby }) {
+export function Titlebar({
+  hidden,
+  expand,
+  snapshot,
+  sample,
+  setModal,
+  standby,
+  toggleStandby,
+  thread,
+  openPanel,
+  panel,
+}) {
   return (
     <header className="titlebar">
       {hidden && (
@@ -148,25 +119,35 @@ export function Titlebar({ hidden, expand, snapshot, sample, setModal, open, bus
           <PanelLeft />
         </IconButton>
       )}
-      <button disabled={busy} className="project-selector" title={snapshot.root} onClick={() => setModal('projects')}>
-        <Folder />
-        <strong>{snapshot.name}</strong>
-        <ChevronDown />
-      </button>
-      {sample ? (
-        <span className="sample-badge">Sample project</span>
-      ) : (
-        snapshot.branch && (
-          <span className="branch">
-            <GitBranch />
-            {snapshot.branch}
-          </span>
-        )
+      <div className="workspace-title">
+        <strong title={thread?.title || snapshot?.root}>{thread?.title || snapshot?.name || 'New chat'}</strong>
+        {sample ? (
+          <span className="sample-badge">Sample project</span>
+        ) : (
+          snapshot?.branch && (
+            <span className="branch">
+              <GitBranch />
+              {snapshot.branch}
+            </span>
+          )
+        )}
+      </div>
+      {snapshot && (
+        <div className="project-tools">
+          {tools.map(({ label, icon: Icon }) => (
+            <button
+              key={label}
+              aria-label={label}
+              title={label}
+              aria-pressed={panel?.view === label}
+              onClick={() => openPanel(label)}
+            >
+              <Icon />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
       )}
-      <button disabled={busy} className="open-folder" onClick={open}>
-        <FolderOpen />
-        Open folder
-      </button>
       <div className="standby-bar">
         <button title="Companion settings" aria-label="Companion settings" onClick={() => setModal('standby')}>
           <span className="standby-face">
@@ -193,18 +174,24 @@ export function Titlebar({ hidden, expand, snapshot, sample, setModal, open, bus
     </header>
   );
 }
-export function Finder({ snapshot, threads, close, openSource, changeThread, busy }) {
+export function Finder({ snapshot, library, close, openSource, choose, busy }) {
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
-  const chats = threads
-    .filter((t) => t.title.toLowerCase().includes(term) || t.messages.some((m) => m.text.toLowerCase().includes(term)))
-    .slice(0, 8);
-  const files = snapshot.files.filter((f) => f.path.toLowerCase().includes(term)).slice(0, 24);
+  const chats = library
+    .flatMap((group) =>
+      group.threads
+        .filter(
+          (t) => t.title.toLowerCase().includes(term) || t.messages?.some((m) => m.text.toLowerCase().includes(term)),
+        )
+        .map((t) => ({ ...t, owner: group.id, section: group.label || group.name })),
+    )
+    .slice(0, 16);
+  const folders = term ? library.filter((g) => g.id !== 'general' && g.name.toLowerCase().includes(term)) : [];
+  const files = (snapshot?.files || []).filter((f) => f.path.toLowerCase().includes(term)).slice(0, 24);
   function first() {
-    if (chats.length && !busy) {
-      changeThread(chats[0].id);
-      close();
-    } else if (files.length) {
+    if (chats.length && !busy) choose(chats[0].owner, chats[0].id);
+    else if (folders.length && !busy) choose(folders[0].id);
+    else if (files.length) {
       openSource(files[0]);
       close();
     }
@@ -215,7 +202,7 @@ export function Finder({ snapshot, threads, close, openSource, changeThread, bus
         <Search />
         <input
           autoFocus
-          placeholder="Search chats and filenames"
+          placeholder="Search chats, folders and files"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
@@ -226,16 +213,17 @@ export function Finder({ snapshot, threads, close, openSource, changeThread, bus
       <div className="results">
         {!!chats.length && <div className="eyebrow">Chats</div>}
         {chats.map((t) => (
-          <button
-            disabled={busy}
-            key={t.id}
-            onClick={() => {
-              changeThread(t.id);
-              close();
-            }}
-          >
+          <button disabled={busy} key={t.owner + t.id} onClick={() => choose(t.owner, t.id)}>
             <MessageSquare />
-            {t.title}
+            <span>{t.title}</span>
+            <small>{t.section}</small>
+          </button>
+        ))}
+        {!!folders.length && <div className="eyebrow">Folders</div>}
+        {folders.map((f) => (
+          <button key={f.id} disabled={busy} onClick={() => choose(f.id)}>
+            <Folder />
+            {f.label || f.name}
           </button>
         ))}
         {!!files.length && <div className="eyebrow">Project files</div>}
@@ -248,49 +236,54 @@ export function Finder({ snapshot, threads, close, openSource, changeThread, bus
             }}
           >
             <Files />
-            {f.path}
+            <span>{f.path}</span>
           </button>
         ))}
-        {!chats.length && !files.length && (
-          <p>No matching chats or filenames. Use Search in the composer to find text inside files.</p>
-        )}
+        {!chats.length && !files.length && !folders.length && <p>No matching conversations, folders or files.</p>}
       </div>
     </Modal>
   );
 }
-export function Projects({ folders, id, choose, close, forget }) {
+export function RenameChat({ target, close, save }) {
+  const [value, setValue] = useState(target.title);
   return (
-    <Modal label="Switch project" close={close}>
-      <div className="results">
-        {folders.map((f) => (
-          <div className="folder-row" key={f.id}>
-            <button onClick={() => choose(f.id)}>
-              {f.id === id ? <Check /> : <Folder />}
-              <div>
-                {f.name}
-                <small>{f.sample ? 'Sample project' : f.root}</small>
-              </div>
-            </button>
-            {f.id !== id && !f.sample && (
-              <IconButton label={'Forget ' + f.name} onClick={() => forget(f)}>
-                <Trash2 />
-              </IconButton>
-            )}
-          </div>
-        ))}
-      </div>
-      <footer>
-        <button className="secondary" onClick={() => choose()}>
-          <FolderPlus />
-          Open another folder
-        </button>
-      </footer>
+    <Modal label="Rename chat" className="rename" close={close}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (value.trim()) save(value.trim());
+        }}
+      >
+        <label>
+          Chat title
+          <input
+            autoFocus
+            onFocus={(e) => e.target.select()}
+            value={value}
+            maxLength={100}
+            onChange={(e) => setValue(e.target.value)}
+          />
+        </label>
+        <footer>
+          <button type="button" className="plain" onClick={close}>
+            Cancel
+          </button>
+          <button type="submit" disabled={!value.trim()} className="primary">
+            Save name
+          </button>
+        </footer>
+      </form>
     </Modal>
   );
 }
+
 export function Guide({ close, setModal }) {
   return (
     <Modal label="Quick guide" close={close} className="guide">
+      <p>
+        <b>Start a conversation.</b> New chat keeps your files out of the conversation. Use the pencil next to a folder
+        to start a chat with project context. Click a chat’s menu to rename or delete it.
+      </p>
       <p>
         <b>Try Daybreak.</b> It’s a working sample travel journal. Start with Project brief, then click a numbered
         source to see the exact line.

@@ -37,3 +37,5 @@ jobs:
         run: npm run smoke:companion
       - if: runner.os == 'Windows'
         run: npm run smoke:setup
+      - if: runner.os == 'Windows'
+        run: npm run smoke:library

@@ -1,0 +1,227 @@
+.meg-launch {
+  --sky: #fbfaf6;
+  --glow: #ffe7bf;
+  --far: #83acc1;
+  --haze: #f6f4e9;
+  --snow: #fffaf0;
+  --blue: #4682aa;
+  --mist: #accada;
+  --ridge: #5281a1;
+  --bank: #295a80;
+  --woods: #173d61;
+  --pine: #0e2b47;
+  --reflection: #ffe1ae;
+  --water: #78a6c4;
+  --sun: #ff672b;
+  --sky-paint: radial-gradient(ellipse 60% 38% at 67% 67%, var(--glow), transparent), var(--sky);
+  --rise: cubic-bezier(0.17, 0.76, 0.21, 1);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--pine);
+  background: var(--sky-paint);
+  border-radius: 0;
+  overflow: hidden;
+  isolation: isolate;
+  transition: none;
+}
+.meg-launch:not(:disabled):hover {
+  background: var(--sky-paint);
+}
+:root[data-theme='night'] .meg-launch {
+  --sky: #111d2f;
+  --glow: #667e9f;
+  --far: #507092;
+  --haze: #829fc2;
+  --snow: #aebeda;
+  --blue: #233d5c;
+  --mist: #587398;
+  --ridge: #354d6b;
+  --bank: #1f364f;
+  --woods: #12253c;
+  --pine: #091829;
+  --reflection: #ffe6b7;
+  --water: #33577a;
+  --sun: #ffe5b3;
+  color: #fff9eb;
+}
+.launch-sun {
+  width: min(14vh, 10vw);
+  aspect-ratio: 1;
+  position: absolute;
+  left: 67%;
+  top: 59%;
+  translate: -50% -50%;
+  background: radial-gradient(circle at 44% 20%, color-mix(in srgb, var(--sun), #ffde9b 35%), var(--sun) 66%);
+  border-radius: 50%;
+  box-shadow: 0 0 80px color-mix(in srgb, var(--sun) 30%, transparent);
+}
+.meg-launch .launch-land {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: var(--pine);
+  stroke: none;
+}
+.launch-brand {
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: 0.16em;
+  font: 500 min(13vh, 10vw)/1 var(--serif);
+  letter-spacing: -0.073em;
+}
+.launch-brand img {
+  width: 0.84em;
+  height: 0.84em;
+  transform-origin: center bottom;
+}
+.launch-brand span {
+  margin-top: 0.17em;
+  padding-right: 0.07em;
+}
+.launch-stars {
+  opacity: 0;
+}
+:root[data-theme='night'] .launch-stars {
+  opacity: 0.65;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .meg-launch::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--glow);
+    animation: meg-sky 0.98s ease-out both;
+  }
+  .launch-sun {
+    animation: meg-sun 1.12s var(--rise) both;
+  }
+  .launch-peaks,
+  .launch-hills,
+  .launch-shore,
+  .launch-woods {
+    animation: meg-land 1.26s var(--rise) both;
+  }
+  .launch-peaks {
+    --start: 6%;
+  }
+  .launch-hills {
+    --start: 9%;
+  }
+  .launch-shore {
+    --start: 14%;
+  }
+  .launch-woods {
+    --start: 18%;
+    animation-duration: 1.5s;
+  }
+  .launch-light {
+    animation: meg-reflect 1.38s ease-out both;
+  }
+  .launch-flock {
+    animation: meg-flight 2.3s cubic-bezier(0.28, 0.45, 0.24, 0.99) both;
+  }
+  .launch-flock path {
+    animation: meg-wings 0.59s ease-in-out 4;
+  }
+  .launch-brand img {
+    animation: meg-fox 0.85s 0.1s var(--rise) both;
+  }
+  .launch-brand span {
+    animation: meg-type 0.48s 0.56s var(--rise) both;
+  }
+  .meg-launch.is-leaving {
+    animation: meg-departure 0.32s ease-in both;
+  }
+  @keyframes meg-sky {
+    from {
+      opacity: 0.44;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes meg-sun {
+    from {
+      transform: translateY(29vh);
+      opacity: 0;
+    }
+    21% {
+      opacity: 1;
+    }
+  }
+  @keyframes meg-land {
+    from {
+      transform: translateY(var(--start));
+    }
+  }
+  @keyframes meg-reflect {
+    0%,
+    25% {
+      opacity: 0;
+    }
+    75% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0.6;
+    }
+  }
+  @keyframes meg-flight {
+    from {
+      transform: translate(-235px, 90px);
+      opacity: 0;
+    }
+    27% {
+      opacity: 1;
+    }
+    to {
+      transform: translate(55px, -26px);
+    }
+  }
+  @keyframes meg-wings {
+    50% {
+      d: path('M-14 7Q-7 0 0 1Q8 -4 15 4Q8 0 0 4Q-7 3 -14 7Z');
+    }
+  }
+  @keyframes meg-fox {
+    0% {
+      opacity: 0;
+      transform: translate(92%, 0.36em) rotate(12deg) scale(0.45);
+    }
+    31% {
+      opacity: 1;
+      transform: translate(92%, -0.06em) rotate(-6deg) scale(1.06);
+    }
+    57% {
+      transform: translate(5%, 0.04em) rotate(2deg) scale(0.98);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes meg-type {
+    from {
+      clip-path: inset(0 100% 0 0);
+      opacity: 0;
+      transform: translate(-0.16em, 0.09em);
+    }
+    to {
+      clip-path: inset(0);
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes meg-departure {
+    to {
+      opacity: 0;
+      transform: scale(1.045);
+    }
+  }
+}

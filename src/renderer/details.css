@@ -164,10 +164,6 @@ dialog footer button:first-child:nth-last-child(2) {
   display: flex;
   font-size: 12px;
 }
-.folder-row {
-  display: flex;
-  align-items: center;
-}
 .results {
   max-height: 55vh;
   overflow: auto;

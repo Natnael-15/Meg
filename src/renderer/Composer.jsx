@@ -26,6 +26,7 @@ const modes = [
 ];
 const icons = [BookOpen, FileDiff, FileText];
 export default function Composer({
+  general,
   home,
   input,
   mode,
@@ -62,8 +63,9 @@ export default function Composer({
     };
   }, [menu]);
   const current = modes.find((m) => m.name === mode);
-  const placeholder =
-    mode === 'edit'
+  const placeholder = general
+    ? 'Ask Meg anything…'
+    : mode === 'edit'
       ? pins.length === 1
         ? 'Describe the change you want…'
         : 'Pin one file to suggest an edit…'
@@ -108,18 +110,27 @@ export default function Composer({
           }}
         />
         <div className="toolbar">
-          <IconButton label="Pin files" onClick={files}>
-            <Plus />
-          </IconButton>
-          <button className="mode-btn" onClick={() => toggle('mode')} aria-expanded={menu === 'mode'}>
-            <current.icon />
-            {current.label}
-            <ChevronDown />
-          </button>
-          {!home && (
-            <IconButton label="Project actions" onClick={() => toggle('actions')}>
-              <Zap />
-            </IconButton>
+          {general ? (
+            <span className="general-context">
+              <MessageSquare />
+              No folder
+            </span>
+          ) : (
+            <>
+              <IconButton label="Pin files" onClick={files}>
+                <Plus />
+              </IconButton>
+              <button className="mode-btn" onClick={() => toggle('mode')} aria-expanded={menu === 'mode'}>
+                <current.icon />
+                {current.label}
+                <ChevronDown />
+              </button>
+              {!home && (
+                <IconButton label="Project actions" onClick={() => toggle('actions')}>
+                  <Zap />
+                </IconButton>
+              )}
+            </>
           )}
           <button
             className="model-btn"
@@ -185,7 +196,7 @@ export default function Composer({
           </Presence>
         </div>
       </div>
-      {home && (
+      {home && !general && (
         <div className="suggestions">
           {commands.map((action, i) => {
             const Icon = icons[i];

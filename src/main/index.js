@@ -21,7 +21,7 @@ app.setPath('userData', home);
 const LM = 'http://127.0.0.1:1234/v1';
 const localCLI = path.join(os.homedir(), '.lmstudio', 'bin', process.platform === 'win32' ? 'lms.exe' : 'lms');
 const validModels = (ids) => ids.filter((id) => !/(?:embedding|embed-text|^embed-|rerank)/i.test(id));
-let win, profile, active, request, config;
+let win, profile, active, request, config, modelReady;
 const projects = new Map();
 const publish = (event) => {
   if (win && !win.isDestroyed()) win.webContents.send('meg:event', event);
@@ -68,18 +68,28 @@ function candidate({ endpoint, model, apiKey, clearKey }) {
   };
 }
 function current(id) {
-  if (id !== active) throw new Error('This project is no longer active.');
+  if (id !== active || !projects.has(id)) throw new Error('This project is no longer active.');
   return projects.get(id);
 }
 async function select(id) {
   if (request) throw new Error('Stop the current response first.');
-  const folder = profile.lookup(id);
-  const project = projects.get(id) || (await createProject(folder.root));
-  const [snapshot, data] = await Promise.all([project.snapshot(), profile.load(id)]);
-  projects.set(id, project);
-  active = profile.state.active = id;
-  await profile.persist();
-  return { id, snapshot, data, folders: profile.folders() };
+  const project = id === 'general' ? null : projects.get(id) || (await createProject(profile.lookup(id).root));
+  const [snapshot, data, library] = await Promise.all([
+    project?.snapshot() ?? null,
+    profile.load(id),
+    profile.library(),
+  ]);
+  if (project) projects.set(id, project);
+  const previous = profile.state.active;
+  profile.state.active = id;
+  try {
+    await profile.persist();
+  } catch (error) {
+    profile.state.active = previous;
+    throw error;
+  }
+  active = id;
+  return { id, snapshot, data, library };
 }
 async function confirm({ endpoint, sources, messages, summary }) {
   const files = sources.map((s) => s.path + ' · line ' + s.line + ' (' + s.text.length + ' characters)').join('\n');
@@ -104,6 +114,7 @@ async function confirm({ endpoint, sources, messages, summary }) {
 const actions = {
   async boot() {
     let warning;
+    await modelReady;
     const session = await select(profile.state.active).catch(async (e) => {
       warning = 'Could not reopen the previous folder. ' + e.message;
       return select('sample');
@@ -133,9 +144,27 @@ const actions = {
   },
   select,
   async forget(id) {
+    if (id === 'general') throw Error('Choose a project to forget.');
     await profile.forget(id);
     projects.delete(id);
-    return profile.folders();
+    return profile.library();
+  },
+  // Inactive project chats remain manageable if a drive is disconnected.
+  // Editing the sidebar never indexes files or selects that folder.
+  async manageThread(owner, threadId, name) {
+    if (owner === active) throw Error('Use the active conversation instead.');
+    const data = await profile.load(owner);
+    const thread = data.threads.find((t) => t.id === threadId);
+    if (!thread) throw Error('This chat is no longer available.');
+    if (name === null) {
+      data.threads = data.threads.filter((t) => t.id !== threadId);
+      if (data.active === threadId) data.active = '';
+    } else if (typeof name === 'string' && name.trim() && name.length <= 100) {
+      thread.title = name.trim();
+      thread.renamed = true;
+    } else throw Error('Choose a title of up to 100 characters.');
+    await profile.save(owner, data);
+    return profile.library();
   },
   save: (id, data) => profile.save(id, data),
   refresh: (id) => current(id).snapshot(),
@@ -150,7 +179,7 @@ const actions = {
     request = new AbortController();
     try {
       const result = await runTurn({
-        project: current(id),
+        project: id === 'general' && id === active ? null : current(id),
         config,
         input,
         signal: request.signal,
@@ -239,6 +268,7 @@ const actions = {
 };
 function createWindow() {
   win = new BrowserWindow({
+    show: false,
     width: 1360,
     height: 870,
     minWidth: 820,
@@ -257,6 +287,7 @@ function createWindow() {
     },
   });
   win.removeMenu();
+  win.once('ready-to-show', () => win?.show());
   win.on('close', standby.close);
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   win.webContents.on('will-navigate', (e) => e.preventDefault());
@@ -276,7 +307,8 @@ async function start() {
     path.join(home, 'projects'),
     path.join(app.isPackaged ? process.resourcesPath : app.getAppPath(), 'sample', 'Daybreak'),
   );
-  await initModel();
+  // Let the opening scene paint while the local server list is loading.
+  modelReady = initModel();
   standby = createStandby({ getWindow: () => win, getConfig: () => config, profile, publish, load });
   for (const [method, handler] of Object.entries(actions)) {
     ipcMain.handle('meg:' + method, async (event, ...args) => {

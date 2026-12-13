@@ -1,6 +1,6 @@
 {
   "name": "meg",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "description": "Meg — a local-first project assistant for understanding, reviewing and editing code.",
   "author": "Natnael-15",
   "main": "src/main/index.js",
@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "smoke": "node scripts/smoke.cjs",
+    "smoke:library": "node scripts/library-smoke.cjs",
     "build": "npm run renderer:build && electron-builder --publish never",
     "build:win": "npm run renderer:build && electron-builder build --win --publish never",
     "build:mac": "npm run renderer:build && electron-builder build --mac --publish never",

@@ -276,8 +276,7 @@ dialog p,
   flex-direction: column;
   gap: 3px;
 }
-.sidebar nav button,
-.history button:first-child {
+.sidebar nav button {
   justify-content: flex-start;
   padding: 0 11px;
   gap: 11px;
@@ -311,59 +310,8 @@ dialog p,
   font-size: 11.5px;
   color: #777872;
 }
-.sidebar .eyebrow {
-  margin: 26px 11px 7px;
-  color: #797a74;
-}
 .active {
   background: #24282410;
-}
-.history {
-  overflow: auto;
-  flex: 1 1 0;
-}
-.history p {
-  font-size: 12.5px;
-  line-height: 1.6;
-  color: #81807a;
-  margin: 4px 13px 0 11px;
-  text-wrap: pretty;
-}
-.thread {
-  display: flex;
-  align-items: center;
-  border-radius: 8px;
-  gap: 0;
-  padding-right: 3px;
-  margin-bottom: 1px;
-}
-.thread:hover {
-  background: var(--hover);
-}
-.thread button:first-child:hover {
-  background: transparent;
-}
-.history .thread button:first-child {
-  font-size: 13px;
-  gap: 9px;
-  padding-right: 0;
-}
-.thread button:first-child span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.thread svg {
-  width: 15px;
-  height: 15px;
-}
-.thread .icon-btn {
-  opacity: 0;
-  width: 25px;
-  height: 25px;
-}
-.thread:focus-within .icon-btn,
-.thread:hover .icon-btn {
-  opacity: 1;
 }
 .sidebar .foot {
   padding-top: 10px;
@@ -394,11 +342,6 @@ dialog p,
   padding-left: 21px;
   gap: 7px;
 }
-.titlebar .project-selector {
-  padding: 6px 9px;
-  max-width: 37%;
-  gap: 9px;
-}
 .titlebar strong {
   font-size: 13.5px;
   letter-spacing: -0.015em;
@@ -406,7 +349,6 @@ dialog p,
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.titlebar .project-selector svg:last-child,
 .mode-btn svg:last-child,
 .model-btn svg:last-child {
   width: 14px;
@@ -433,16 +375,6 @@ dialog p,
 }
 .branch svg {
   width: 14px;
-}
-.open-folder {
-  margin-left: auto;
-  padding: 7px 10px;
-  color: #555752;
-  font-size: 12.5px;
-  gap: 7px;
-}
-.open-folder svg {
-  width: 16px;
 }
 .window-tools {
   display: flex;
@@ -772,9 +704,6 @@ main {
 @media (max-height: 690px) {
   .brand {
     height: 55px;
-  }
-  .sidebar .eyebrow {
-    margin-top: 14px;
   }
   .home h1 {
     margin-bottom: 20px;

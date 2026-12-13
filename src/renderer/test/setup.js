@@ -26,9 +26,9 @@ if (typeof window !== 'undefined' && (!window.localStorage || typeof window.loca
 }
 
 if (typeof window !== 'undefined' && !window.matchMedia) {
-  window.matchMedia = () => ({
-    matches: false,
-    media: '',
+  window.matchMedia = (media) => ({
+    matches: media === '(prefers-reduced-motion: reduce)',
+    media,
     onchange: null,
     addListener: () => {},
     removeListener: () => {},

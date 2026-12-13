@@ -15,7 +15,10 @@ async function runTurn({ project, config, input, signal, onToken, confirm }) {
     throw new Error('Enter a request of up to 12,000 characters.');
   }
   if (!Array.isArray(pins) || pins.length > 4) throw new Error('Pin up to four files.');
-  const snapshot = await project.snapshot();
+  const general = project === null;
+  if (general && (mode !== 'ask' || pins.length))
+    throw new Error('Open a folder to use project tools or pinned files.');
+  const snapshot = general ? null : await project.snapshot();
   signal.throwIfAborted();
   const params = { project, snapshot, mode, query, pins, notes };
   if (!['ask', 'edit'].includes(mode)) {
@@ -25,7 +28,9 @@ async function runTurn({ project, config, input, signal, onToken, confirm }) {
   }
   if (!config?.model) throw new Error('Connect a model in settings to use this mode.');
   let file, grounding;
-  if (mode === 'edit') {
+  if (general) {
+    grounding = { sources: [] };
+  } else if (mode === 'edit') {
     if (pins.length !== 1) throw new Error('Pin exactly one file to edit.');
     file = await project.read(pins[0]);
     if (file.text.length > 16000)
@@ -41,8 +46,16 @@ async function runTurn({ project, config, input, signal, onToken, confirm }) {
     throw new DOMException('Sending cancelled.', 'AbortError');
   }
   signal.throwIfAborted();
-  const result = await respond({ config, messages, ...grounding, mode, signal, onToken });
+  const result = await respond({
+    config,
+    messages,
+    ...grounding,
+    mode: general ? 'conversation' : mode,
+    signal,
+    onToken,
+  });
   signal.throwIfAborted();
+  if (general) return { text: result.text, sources: [], snapshot: null };
   const proposal = file ? await project.propose(file.path, file.hash, result.replacement) : null;
   return { text: result.text, sources: grounding.sources, proposal, snapshot };
 }

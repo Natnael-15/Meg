@@ -48,6 +48,7 @@ async function main() {
     inspect(page);
     assert.equal(await app.evaluate(({ app }) => app.getPath('userData')), root);
     const click = (p, name) => p.getByRole('button', { name, exact: true }).click();
+    await page.locator('dialog.welcome').waitFor();
     await snap(page, 'welcome');
     await click(page, 'Skip setup');
     await page.locator('dialog.welcome').waitFor({ state: 'detached' });

@@ -8,6 +8,7 @@ const methods = [
   'open',
   'select',
   'forget',
+  'manageThread',
   'save',
   'refresh',
   'read',

@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Launch } from './Launch';
+import { nextTitle } from './topic';
 import { X } from 'lucide-react';
 import { api, commands, IconButton, mac, Mark, Modal, modelName } from './ui';
 import { Settings } from './Settings';
-import { Sidebar, Titlebar, Finder, Projects, Guide } from './Navigation';
+import { Sidebar, Titlebar, Finder, RenameChat, Guide } from './Navigation';
 import Composer from './Composer';
 import { Conversation } from './Chat';
 import { CompanionSettings } from './CompanionSettings';
@@ -11,6 +13,8 @@ import { Inspector } from './Inspector';
 
 export default function App() {
   const memory = useRef(new Map());
+  const [opening, setOpening] = useState(true);
+  const finishLaunch = React.useCallback(() => setOpening(false), []);
   const [session, setSession] = useState(null);
   const [standby, setStandby] = useState({});
   const [config, setConfig] = useState(null);
@@ -30,6 +34,7 @@ export default function App() {
       })
       .catch((e) => setError(e.message));
   }, []);
+  if (opening) return <Launch ready={!!session || !!error} onDone={finishLaunch} />;
   if (!session)
     return (
       <div className="startup">
@@ -51,9 +56,11 @@ export default function App() {
 
 function Workspace({ session, setSession, config, setConfig, memory, standby, setStandby }) {
   const { id, data } = session;
+  const general = id === 'general';
+  const [rename, setRename] = useState(null);
   const [snapshot, setSnapshot] = useState(session.snapshot);
   const [scratch] = useState(() => {
-    if (!memory.current.has(id)) memory.current.set(id, { drafts: new Map(), reviews: [] });
+    if (!memory.current.has(id)) memory.current.set(id, { drafts: new Map(), reviews: [], inputs: new Map() });
     return memory.current.get(id);
   });
   const [threads, setThreads] = useState(data.threads);
@@ -64,9 +71,10 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
   const [modal, setModal] = useState(standby.setupComplete === false ? 'welcome' : null);
   const [confirmation, setConfirmation] = useState(null);
   const [notice, setNotice] = useState(session.warning);
-  const [text, setText] = useState('');
-  const [pins, setPins] = useState([]);
-  const [mode, setMode] = useState(config.model ? 'ask' : 'search');
+  const defaultMode = general || config.model ? 'ask' : 'search';
+  const [text, setText] = useState(scratch.inputs.get(active)?.text || '');
+  const [pins, setPins] = useState(scratch.inputs.get(active)?.pins || []);
+  const [mode, setMode] = useState(scratch.inputs.get(active)?.mode || defaultMode);
   const [working, setWorking] = useState(false);
   const [testing, setTesting] = useState(false);
   const [check, setCheck] = useState(scratch.check);
@@ -76,6 +84,18 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
   const thread = threads.find((t) => t.id === active);
   const home = !thread && !stream;
   const hidden = collapsed;
+  const library = React.useMemo(() => {
+    const groups = session.library || [
+      { id, name: snapshot?.name, threads: [] },
+      { id: 'general', name: 'Conversations', threads: [] },
+    ];
+    return groups.map((g) => {
+      let label = g.name;
+      if (g.root && groups.some((other) => other.id !== g.id && other.name === g.name))
+        label = g.root.split(/[\\/]/).slice(-2).join('/');
+      return { ...g, label, threads: g.id === id ? threads : g.threads };
+    });
+  }, [session.library, threads, id, snapshot?.name]);
   const busy = !!stream || working || testing;
   function review(proposal) {
     const existing = scratch.reviews.find((p) => p.id === proposal.id);
@@ -169,43 +189,84 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
     localStorage.setItem('collapse', String(!collapsed));
     setCollapsed(!collapsed);
   }
+  function rememberDraft() {
+    if (text || pins.length) scratch.inputs.set(active, { text, pins, mode });
+    else scratch.inputs.delete(active);
+  }
   function changeThread(next) {
     if (busy) return;
-    setText('');
-    setPins([]);
+    rememberDraft();
+    const draft = scratch.inputs.get(next);
+    setText(draft?.text || '');
+    setPins(draft?.pins || []);
     setActive(next);
     setPanel(null);
     setNotice('');
-    setMode(config.model ? 'ask' : 'search');
+    setMode(draft?.mode || defaultMode);
     focus();
   }
   function newChat() {
-    changeThread('');
+    chooseProject('general', '');
   }
-  async function chooseProject(next) {
+  async function chooseProject(next, chat) {
     if (busy) return;
     close();
-    if (next === id) return;
+    if (next === id) {
+      if (chat !== undefined) changeThread(chat);
+      return;
+    }
+    rememberDraft();
     setWorking(true);
     try {
       const result = next ? await api.select(next) : await api.open();
-      if (result && result.id !== id) setSession({ ...result, localCLI: session.localCLI });
-      else if (result) setSnapshot(result.snapshot);
+      if (!result) return;
+      if (result.id === id) {
+        setSnapshot(result.snapshot);
+        return;
+      }
+      if (chat !== undefined) result.data.active = chat;
+      localStorage.removeItem('fold:' + result.id);
+      setSession({ ...result, localCLI: session.localCLI });
     } catch (e) {
       notify(e.message);
     } finally {
       setWorking(false);
     }
   }
-  function askDelete(target) {
+  async function updateThread(owner, target, name) {
+    close();
+    if (owner !== id) {
+      setWorking(true);
+      try {
+        const library = await api.manageThread(owner, target.id, name);
+        setSession((prev) => ({ ...prev, library }));
+        if (name === null) memory.current.get(owner)?.inputs.delete(target.id);
+      } catch (e) {
+        notify(e.message);
+      } finally {
+        setWorking(false);
+      }
+      return;
+    }
+    if (name !== null) {
+      setThreads((list) => list.map((t) => (t.id === target.id ? { ...t, title: name, renamed: true } : t)));
+      return;
+    }
+    setThreads((list) => list.filter((t) => t.id !== target.id));
+    if (active === target.id) changeThread('');
+    scratch.inputs.delete(target.id);
+  }
+  function editThread(owner, target, renaming) {
+    if (renaming) {
+      setRename({ owner, target });
+      setModal('rename');
+      return;
+    }
     setConfirmation({
       label: 'Delete chat?',
-      message: 'Remove “' + target.title + '” from this project’s history?',
+      message: 'Delete “' + target.title + '” and its messages from this device?',
       action: 'Delete chat',
-      run: () => {
-        setThreads(threads.filter((t) => t.id !== target.id));
-        if (active === target.id) newChat();
-      },
+      run: () => updateThread(owner, target, null),
     });
   }
   function forget(folder) {
@@ -215,11 +276,19 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
       message: 'Remove ' + folder.name + ' and delete its local Meg chats and notes? Your project files stay in place.',
       action: 'Forget project',
       run: async () => {
+        setWorking(true);
+        let next;
         try {
-          setSession({ ...session, folders: await api.forget(folder.id) });
+          if (folder.id === id) next = await api.select('general');
+          const library = await api.forget(folder.id);
           memory.current.delete(folder.id);
+          localStorage.removeItem('fold:' + folder.id);
+          setSession({ ...(next || session), localCLI: session.localCLI, library });
         } catch (e) {
-          notify(e.message);
+          if (next) setSession({ ...next, localCLI: session.localCLI, warning: e.message });
+          else notify(e.message);
+        } finally {
+          setWorking(false);
         }
       },
     });
@@ -296,9 +365,12 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
     }
     const updated = {
       id: thread?.id || crypto.randomUUID(),
-      title: thread?.title || command?.label || user.text.replace(/\s+/g, ' ').slice(0, 68),
+      title: nextTitle(thread, user.text, command),
+      renamed: thread?.renamed,
+      updatedAt: Date.now(),
       messages: [...previous, user, answer],
     };
+    scratch.inputs.delete(active);
     setThreads((prev) => [updated, ...prev.filter((t) => t.id !== updated.id)]);
     setActive(updated.id);
   }
@@ -365,30 +437,22 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
     }
   }
   return (
-    <div className={'shell ' + (mac ? 'mac ' : '') + (panel ? 'with-pane ' : '') + (hidden ? 'collapsed' : '')}>
+    <div
+      data-owner={id}
+      className={'shell ' + (mac ? 'mac ' : '') + (panel ? 'with-pane ' : '') + (hidden ? 'collapsed' : '')}
+    >
       <Presence>
         {!hidden && (
           <Sidebar
-            {...{
-              threads,
-              snapshot,
-              active,
-              config,
-              newChat,
-              changeThread,
-              setModal,
-              openPanel,
-              panel,
-              askDelete,
-              busy,
-            }}
+            {...{ library, id, active, config, newChat, setModal, forget, editThread, busy }}
+            choose={chooseProject}
             collapse={toggleBar}
           />
         )}
       </Presence>
       <div className="workspace">
         <Titlebar
-          {...{ hidden, snapshot, setModal, busy, standby }}
+          {...{ hidden, snapshot, setModal, standby, thread, panel, openPanel }}
           toggleStandby={async () => {
             try {
               await api.companionPrefs({ enabled: !standby.enabled });
@@ -399,7 +463,6 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
           }}
           sample={id === 'sample'}
           expand={toggleBar}
-          open={() => chooseProject()}
         />
         <div className="body">
           <main className={home ? 'home' : 'chat'}>
@@ -415,11 +478,19 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
             <div className="composer-area">
               {home && (
                 <h1>
-                  What are we <em>building?</em>
+                  {general ? (
+                    <>
+                      What’s on your <em>mind?</em>
+                    </>
+                  ) : (
+                    <>
+                      What are we <em>building?</em>
+                    </>
+                  )}
                 </h1>
               )}
               <Composer
-                {...{ home, input, mode, choose, text, setText, pins, pin, send, config }}
+                {...{ general, home, input, mode, choose, text, setText, pins, pin, send, config }}
                 busy={busy}
                 stop={() => api.stop()}
                 settings={() => setModal('settings')}
@@ -428,7 +499,7 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
             </div>
           </main>
           <Presence>
-            {panel && (
+            {!general && panel && (
               <Inspector
                 {...{
                   panel,
@@ -474,7 +545,7 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
             localCLI={session.localCLI}
             saved={(value) => {
               setConfig(value);
-              setMode(value.model ? 'ask' : 'search');
+              setMode(general || value.model ? 'ask' : 'search');
               notify(
                 value.hasKey && !value.encrypted
                   ? 'Key available until you quit Meg.'
@@ -485,10 +556,14 @@ function Workspace({ session, setSession, config, setConfig, memory, standby, se
             }}
           />
         )}
-        {modal === 'projects' && (
-          <Projects {...{ id, forget, close }} folders={session.folders} choose={chooseProject} />
+        {modal === 'rename' && (
+          <RenameChat
+            target={rename.target}
+            close={close}
+            save={(value) => updateThread(rename.owner, rename.target, value)}
+          />
         )}
-        {modal === 'search' && <Finder {...{ snapshot, threads, close, openSource, changeThread, busy }} />}
+        {modal === 'search' && <Finder {...{ snapshot, library, close, openSource, busy }} choose={chooseProject} />}
         {modal === 'help' && <Guide {...{ close, setModal }} />}
         {confirmation && (
           <Modal label={confirmation.label} close={() => setConfirmation(null)}>

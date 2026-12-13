@@ -1,0 +1,396 @@
+.shell {
+  --bar: clamp(241px, 20.8vw, 316px);
+}
+.sidebar {
+  padding: 0 12px 10px;
+}
+.sidebar .brand {
+  height: 64px;
+  padding-left: 10px;
+}
+.library {
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 5px -5px 0 0;
+  padding: 0 5px 14px 0;
+  scrollbar-gutter: stable;
+}
+.library-heading {
+  height: 32px;
+  margin: 14px 4px 4px 11px;
+  color: var(--quiet);
+  font-size: 12px;
+  font-weight: 540;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.library-heading .icon-btn {
+  width: 28px;
+  height: 28px;
+}
+.library-heading .icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.library-group {
+  margin-bottom: 4px;
+}
+.library-group.loose {
+  margin-top: 19px;
+}
+.library-group.loose p {
+  font-size: 12px;
+  margin: 5px 12px;
+  color: var(--quiet);
+  line-height: 1.55;
+  max-width: 21ch;
+}
+.folder-head,
+.thread {
+  display: flex;
+  align-items: center;
+  position: relative;
+  border-radius: 9px;
+  gap: 0;
+}
+.folder-head {
+  height: 35px;
+  padding-right: 3px;
+}
+.folder-head.current {
+  color: var(--ink);
+}
+.folder-head .fold-btn {
+  width: 22px;
+  height: 27px;
+  flex-shrink: 0;
+}
+.fold-btn svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+  opacity: 0.78;
+}
+.fold-btn[aria-expanded='true'] svg {
+  rotate: 90deg;
+}
+.folder-name {
+  flex: 1;
+  justify-content: flex-start;
+  letter-spacing: -0.017em;
+  font-size: 13.5px;
+  font-weight: 535;
+  gap: 8px;
+  height: 100%;
+}
+.library button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folder-name svg {
+  width: 16.5px;
+  height: 16.5px;
+}
+.sidebar .current .folder-name svg {
+  color: var(--accent);
+  fill: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.current .folder-name {
+  font-weight: 630;
+}
+.folder-head .icon-btn,
+.thread .icon-btn {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.folder-head .icon-btn svg,
+.thread .icon-btn svg,
+.thread svg {
+  width: 15px;
+  height: 15px;
+}
+.folder-head:hover,
+.thread:hover {
+  background: var(--hover);
+}
+.library .folder-name:not(:disabled):hover,
+.thread button:first-child:not(:disabled):hover {
+  background: transparent;
+}
+.library .icon-btn:hover,
+.library .fold-btn:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.library .row-options {
+  opacity: 0;
+}
+.library :is(.folder-head, .thread):is(:hover, :focus-within) .row-options,
+.row-options[aria-expanded='true'] {
+  opacity: 1;
+}
+.folder-head .new-in {
+  opacity: 0.72;
+}
+.folder-head:hover .new-in {
+  opacity: 1;
+}
+.library-children {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.library-children > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.library-group:not(.loose) .library-children {
+  margin: 1px 0 6px 30px;
+  padding-left: 9px;
+  position: relative;
+}
+.library-group:not(.loose) .library-children::before {
+  position: absolute;
+  content: '';
+  width: 1px;
+  inset: 0 auto 5px 0;
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.library-children[aria-hidden='true'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  margin-block: 0 !important;
+}
+.first-thread {
+  height: 30px;
+  padding: 0 9px;
+  font-size: 12.5px;
+  color: var(--quiet);
+}
+.thread {
+  height: 34px;
+  padding-right: 3px;
+  margin: 1px 0;
+}
+.thread button:first-child {
+  flex: 1;
+  height: 100%;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 0 8px 0 9px;
+  font-size: 13px;
+  font-weight: 445;
+  letter-spacing: -0.01em;
+  color: color-mix(in srgb, var(--ink) 90%, var(--side));
+}
+.thread.active,
+.thread.active:hover {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.thread.active button:first-child {
+  color: var(--ink);
+  font-weight: 540;
+}
+.thread time {
+  font-size: 10.5px;
+  color: var(--quiet);
+  position: absolute;
+  right: 9px;
+  pointer-events: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.thread:has(time:not(:empty)) button:first-child {
+  padding-right: 20px;
+}
+.thread:is(:hover, :focus-within) time,
+.thread:has([aria-expanded='true']) time {
+  visibility: hidden;
+}
+.loose .thread button:first-child {
+  padding-left: 11px;
+}
+.library-menu {
+  position: fixed;
+  z-index: 50;
+  padding: 5px;
+  min-width: 152px;
+  border-radius: 12px;
+  background: var(--surface, #fffefa);
+  box-shadow:
+    0 6px 26px #1115201c,
+    0 2px 4px #1115200e;
+  border: 1px solid var(--rule);
+}
+.library-menu button {
+  display: flex;
+  padding: 8px 11px;
+  justify-content: flex-start;
+  width: 100%;
+  font-size: 12.5px;
+}
+.library-menu svg {
+  width: 15px;
+  height: 15px;
+}
+.library-menu .remove-entry {
+  color: #af3d31;
+}
+:root[data-theme='night'] .library-menu .remove-entry {
+  color: #ffa89a;
+}
+.titlebar .workspace-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  white-space: nowrap;
+  margin-right: auto;
+  padding: 0 6px;
+}
+.workspace-title strong {
+  min-width: 0;
+}
+.workspace-title .branch {
+  max-width: 16vw;
+  text-overflow: ellipsis;
+  display: block;
+}
+.workspace-title .branch svg {
+  margin-right: 5px;
+}
+.project-tools {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+.project-tools button {
+  font-weight: 460;
+  font-size: 12.5px;
+  letter-spacing: -0.01em;
+  color: var(--quiet);
+  height: 32px;
+  padding: 0 9px;
+  gap: 6px;
+}
+.project-tools button[aria-pressed='true'],
+.project-tools button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.project-tools button svg {
+  width: 16px;
+  height: 16px;
+}
+.project-tools::after {
+  content: '';
+  margin-left: 8px;
+  height: 17px;
+  width: 1px;
+  background: var(--rule);
+}
+.rename label {
+  display: block;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.rename input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+.rename input:focus {
+  border-color: #5981a0;
+}
+.finder .results button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.finder .results button small {
+  margin-left: auto;
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.general-context {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 5px;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.general-context svg {
+  width: 15px;
+}
+@media (max-width: 1180px) {
+  .project-tools button span {
+    display: none;
+  }
+  .project-tools button {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 950px) {
+  .shell {
+    --bar: 220px;
+  }
+  .project-tools {
+    gap: 1px;
+  }
+  .project-tools button {
+    padding: 0 6px;
+  }
+  .titlebar .workspace-title {
+    gap: 5px;
+  }
+  .workspace-title .branch {
+    display: none;
+  }
+}
+@media (max-height: 690px) {
+  .sidebar .brand {
+    height: 52px;
+  }
+  .library-heading {
+    margin-top: 10px;
+  }
+  .sidebar .foot {
+    padding-top: 3px;
+  }
+  .sidebar .foot button {
+    height: 32px;
+  }
+  .sidebar .privacy {
+    margin-top: 4px;
+    padding-top: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .library-children {
+    transition:
+      grid-template-rows 0.24s var(--glide),
+      opacity 0.18s,
+      margin 0.24s var(--glide),
+      visibility 0.24s;
+  }
+  .library-menu {
+    animation: menu-in 160ms ease-out;
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+}

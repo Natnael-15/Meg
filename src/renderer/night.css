@@ -28,11 +28,9 @@
     border-color: var(--rule);
   }
   .sidebar nav button,
-  .history button:first-child,
   .toolbar .icon-btn:not(.send),
   .model-btn,
   .mode-btn,
-  .open-folder,
   .suggestions button,
   .sidebar button svg,
   .suggestions button svg {
@@ -40,10 +38,7 @@
   }
   .sidebar nav kbd,
   .sidebar nav small,
-  .sidebar .eyebrow,
   .sidebar .privacy,
-  .history p,
-  .titlebar .project-selector svg:last-child,
   .mode-btn svg:last-child,
   .model-btn svg:last-child,
   .sidebar .brand .icon-btn {

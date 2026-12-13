@@ -53,7 +53,7 @@ async function run() {
     await page.locator('mark').waitFor();
     await snap('brief');
     await click('Close panel');
-    await click('New chat');
+    await click('New chat in Daybreak');
     await click('Files');
     await click('Pin src/journal.js');
     await click('Close panel');
