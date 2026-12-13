@@ -93,15 +93,21 @@ async function run() {
     await click('Close panel');
     await click('Changes');
     await page.locator('.review-log button').first().click();
-    await app.evaluate(({ dialog }) => {
+    // The project resolves its root before requesting approval. Windows
+    // can spell the temp directory differently in the process environment.
+    const daybreak = await fs.realpath(path.join(profile, 'projects', 'Daybreak'));
+    await app.evaluate(({ dialog }, expected) => {
       dialog.showMessageBox = async (_win, opts) => {
-        if (!opts.detail.includes('node --test tests/journal.test.js')) throw Error('Unexpected test approval');
-        if (!opts.detail.startsWith(process.env.MEG_TEST_HOME)) throw Error('Unexpected project');
+        const [root, script] = opts.detail.split('\n\n');
+        if (script !== 'node --test tests/journal.test.js') throw Error('Unexpected test approval');
+        if (root !== expected) throw Error('Unexpected project');
         return { response: 1 };
       };
-    });
+    }, daybreak);
     await click('Run tests');
-    await page.locator('.test-card .green').waitFor({ timeout: 15000 });
+    const result = page.locator('.test-card .green, .test-card .red');
+    await result.waitFor({ timeout: 30000 });
+    assert.equal(await result.getAttribute('class'), 'green', await page.locator('.test-card').innerText());
     await click('Undo');
     await page.getByText('Undone', { exact: true }).first().waitFor();
     assert.equal(await fs.readFile(sampleFile, 'utf8'), original);
